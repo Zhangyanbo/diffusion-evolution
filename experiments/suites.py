@@ -6,9 +6,10 @@ from diffevo.benchmarks import (
     PEPG_benchmark,
     MAPElite_benchmark,
     PG_benchmark,
-    EliteGenerator_benchmark
+    EliteGenerator_benchmark,
 )
 from diffevo.evaluation.experiment import Experiment
+
 
 def create_experiment_config(method, num_steps, limit_val=100, **kwargs):
     """Helper function to create an experiment configuration."""
@@ -21,13 +22,21 @@ def create_experiment_config(method, num_steps, limit_val=100, **kwargs):
     config.update(kwargs)
     return config
 
+
+benchmark_definitions = [
+    (DiffEvo_benchmark, 25, {}),
+    (LatentDiffEvo_benchmark, 25, {}),
+    (CMAES_benchmark, 25, {}),
+    (OpenES_benchmark, 1000, {}),
+    (PEPG_benchmark, 25, {}),
+    (MAPElite_benchmark, 25, {}),
+    (PG_benchmark, 100, {"lr": 1e-3}),
+    (EliteGenerator_benchmark, 25, {}),
+]
+
 experiments_config = {
-    "diffevo": create_experiment_config(DiffEvo_benchmark, 25),
-    "latentdiffevo": create_experiment_config(LatentDiffEvo_benchmark, 25),
-    "cmaes": create_experiment_config(CMAES_benchmark, 25),
-    "openes": create_experiment_config(OpenES_benchmark, 1000),
-    "pepg": create_experiment_config(PEPG_benchmark, 25),
-    "mapelite": create_experiment_config(MAPElite_benchmark, 25),
-    "pg": create_experiment_config(PG_benchmark, 100, lr=1e-3),
-    "elite": create_experiment_config(EliteGenerator_benchmark, 25),
+    benchmark.__name__.replace("_benchmark", "").replace("generator", "").lower(): create_experiment_config(
+        benchmark, num_steps, **kwargs
+    )
+    for benchmark, num_steps, kwargs in benchmark_definitions
 }

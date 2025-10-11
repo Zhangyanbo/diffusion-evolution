@@ -4,6 +4,7 @@ from functools import partial
 
 # From HADES package, author: Benedikt Hartl
 
+
 def tensor_to_numpy(t: torch.Tensor):
     t = t.detach()
     try:
@@ -40,13 +41,15 @@ class SGD(Optimizer):
         self.stepsize, self.momentum = stepsize, momentum
 
     def _compute_step(self, globalg):
-        self.v = self.momentum * self.v + (1. - self.momentum) * globalg
+        self.v = self.momentum * self.v + (1.0 - self.momentum) * globalg
         step = -self.stepsize * self.v
         return step
 
 
 class Adam(Optimizer):
-    def __init__(self, mu, num_params, stepsize, beta1=0.99, beta2=0.999, epsilon=1e-08):
+    def __init__(
+        self, mu, num_params, stepsize, beta1=0.99, beta2=0.999, epsilon=1e-08
+    ):
         Optimizer.__init__(self, mu, num_params, epsilon=epsilon)
         self.stepsize = stepsize
         self.beta1 = beta1
@@ -55,7 +58,7 @@ class Adam(Optimizer):
         self.v = np.zeros(self.dim, dtype=np.float32)
 
     def _compute_step(self, globalg):
-        a = self.stepsize * np.sqrt(1 - self.beta2 ** self.t) / (1 - self.beta1 ** self.t)
+        a = self.stepsize * np.sqrt(1 - self.beta2**self.t) / (1 - self.beta1**self.t)
         self.m = self.beta1 * self.m + (1 - self.beta1) * globalg
         self.v = self.beta2 * self.v + (1 - self.beta2) * (globalg * globalg)
         step = -a * self.m / (np.sqrt(self.v) + self.epsilon)
@@ -79,27 +82,28 @@ def compute_centered_ranks(x):
     https://github.com/openai/evolution-strategies-starter/blob/master/es_distributed/es.py
     """
     y = compute_ranks(x.ravel()).reshape(x.shape).astype(np.float32)
-    y /= (x.size - 1)
-    y -= .5
+    y /= x.size - 1
+    y -= 0.5
     return y
 
 
-def compute_weight_decay(weight_decay, model_param_list, reg='l2'):
+def compute_weight_decay(weight_decay, model_param_list, reg="l2"):
     if isinstance(model_param_list, torch.Tensor):
         mean = partial(torch.mean, dim=1)
     else:
         mean = partial(np.mean, axis=1)
 
-    if reg == 'l1':
-        return - weight_decay * mean(torch.abs(model_param_list))
+    if reg == "l1":
+        return -weight_decay * mean(torch.abs(model_param_list))
 
-    return - weight_decay * mean(model_param_list * model_param_list)
+    return -weight_decay * mean(model_param_list * model_param_list)
 
 
 class ScheduledSelectionPressure:
-    """ Scheduled Selection Pressure. """
-    def __init__(self, selection_pressure, num_steps, rate, mu, offset=1.):
-        """ Initialize the ScheduledSelectionPressure.
+    """Scheduled Selection Pressure."""
+
+    def __init__(self, selection_pressure, num_steps, rate, mu, offset=1.0):
+        """Initialize the ScheduledSelectionPressure.
 
         :param selection_pressure: float, final selection pressure value
         :param num_steps: int, number of steps for the scheduling
@@ -119,13 +123,15 @@ class ScheduledSelectionPressure:
 
     @property
     def scaling_factor(self):
-        """ return sigmoid scaling factor based on current step and total steps """
+        """return sigmoid scaling factor based on current step and total steps"""
         # alpha = self.current_step / self.num_steps
         x_adjusted = (self.current_step - self.mu) / self.num_steps
         return 1 / (1 + np.exp(-x_adjusted * self.rate))
 
     def get_value(self):
-        value = (self.selection_pressure - self.offset) * self.scaling_factor + self.offset
+        value = (
+            self.selection_pressure - self.offset
+        ) * self.scaling_factor + self.offset
         self.current_step += 1
         return value
 
@@ -142,8 +148,8 @@ class ScheduledSelectionPressure:
         return self.get_value() * other
 
 
-def roulette_wheel(f, s=3., eps=1e-12, assume_sorted=False, normalize=False):
-    """ Roulette wheel fitness transformation.
+def roulette_wheel(f, s=3.0, eps=1e-12, assume_sorted=False, normalize=False):
+    """Roulette wheel fitness transformation.
 
     We transform the fitness values f to probabilities p by applying the roulette wheel fitness transformation.
     The roulette wheel fitness transformation is a monotonic transformation that maps the fitness values to
@@ -185,8 +191,10 @@ def roulette_wheel(f, s=3., eps=1e-12, assume_sorted=False, normalize=False):
     else:
         total_weight = np.abs(f).sum()
 
-    fs = (f - f.min()) / (f.max() - f.min() + eps)  # normalize fitness values to [0, 1], and sort
-    fs = exp(s*fs)  # apply selection pressure, s can be positive or negative
+    fs = (f - f.min()) / (
+        f.max() - f.min() + eps
+    )  # normalize fitness values to [0, 1], and sort
+    fs = exp(s * fs)  # apply selection pressure, s can be positive or negative
 
     if isinstance(f, torch.Tensor):
         fs = fs.cumsum(dim=0)  # compute cumulative sum
@@ -199,8 +207,13 @@ def roulette_wheel(f, s=3., eps=1e-12, assume_sorted=False, normalize=False):
     return fs[indices]
 
 
-def parameter_crowding(parameters, weight=1., sharpness=1., similarity_metric="euclidean"):
+def parameter_crowding(
+    parameters, weight=1.0, sharpness=1.0, similarity_metric="euclidean"
+):
     from sklearn.metrics.pairwise import pairwise_distances
-    parameter_similarity_matrix = pairwise_distances(parameters.reshape(len(parameters), -1), metric=similarity_metric)
+
+    parameter_similarity_matrix = pairwise_distances(
+        parameters.reshape(len(parameters), -1), metric=similarity_metric
+    )
     loss = np.exp(-parameter_similarity_matrix * sharpness)
     return loss.mean(axis=-1) * weight

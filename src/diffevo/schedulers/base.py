@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 
+
 class BaseScheduler(ABC):
     @abstractmethod
     def __init__(self, num_step: int, **kwargs):

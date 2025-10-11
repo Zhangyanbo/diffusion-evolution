@@ -1,11 +1,8 @@
-import matplotlib.pyplot as plt
-from methods import *
+from diffevo.benchmarks import DiffEvo_benchmark
 import torch
-import os
 import numpy as np
 import random
 from tqdm import tqdm
-import pandas as pd
 import argparse
 from diffevo import DDIMScheduler, DDIMSchedulerCosine, DDPMScheduler
 
@@ -28,31 +25,39 @@ def get_records(num_experiments, scheduler, scheduler_name):
     for i in tqdm(range(num_experiments)):
         records_per_exp = []
         for step in steps:
-            r = DiffEvo_benchmark([obj], num_steps=step, disable_bar=True, limit_val=100, num_pop=pop_size, init_num_pop=pop_size, scheduler=scheduler)
+            r = DiffEvo_benchmark(
+                [obj],
+                num_steps=step,
+                disable_bar=True,
+                limit_val=100,
+                num_pop=pop_size,
+                init_num_pop=pop_size,
+                scheduler=scheduler,
+            )
             records_per_exp.append(r)
         records.append(records_per_exp)
-    
+
     result = {
         "scheduler": scheduler_name,
         "num_experiments": num_experiments,
-        "records": records
+        "records": records,
     }
-        
+
     return result
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
 
     # Parse command line arguments
-    parser = argparse.ArgumentParser(description='Run optimization benchmarks')
-    parser.add_argument('--scheduler', type=str, default='DDIMSchedulerCosine')
-    parser.add_argument('--num_experiments', type=int, default=100)
+    parser = argparse.ArgumentParser(description="Run optimization benchmarks")
+    parser.add_argument("--scheduler", type=str, default="DDIMSchedulerCosine")
+    parser.add_argument("--num_experiments", type=int, default=100)
     args = parser.parse_args()
 
     schedulers = {
         "DDIMSchedulerCosine": DDIMSchedulerCosine,
         "DDPMScheduler": DDPMScheduler,
-        "DDIMScheduler": DDIMScheduler
+        "DDIMScheduler": DDIMScheduler,
     }
 
     if args.scheduler not in schedulers:
@@ -63,6 +68,8 @@ if __name__ == '__main__':
     np.random.seed(42)
     torch.manual_seed(42)
 
-    records = get_records(args.num_experiments, schedulers[args.scheduler], args.scheduler)
+    records = get_records(
+        args.num_experiments, schedulers[args.scheduler], args.scheduler
+    )
     # save to ./data/schedulers/
-    torch.save(records, f'./data/schedulers/{args.scheduler}.pt')
+    torch.save(records, f"./data/schedulers/{args.scheduler}.pt")

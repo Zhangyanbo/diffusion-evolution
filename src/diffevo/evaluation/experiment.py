@@ -5,10 +5,21 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from tqdm import tqdm
 
-OBJS = ["rosenbrock", "beale", "himmelblau", "ackley", "rastrigin", "rastrigin_4d", "rastrigin_32d", "rastrigin_256d"]
+OBJS = [
+    "rosenbrock",
+    "beale",
+    "himmelblau",
+    "ackley",
+    "rastrigin",
+    "rastrigin_4d",
+    "rastrigin_32d",
+    "rastrigin_256d",
+]
+
 
 class Experiment:
     """A class to represent a single experiment."""
+
     def __init__(self, name, method, num_steps, pop_size=512, limit_val=100, lr=None):
         self.name = name
         self.method = method
@@ -38,7 +49,7 @@ class Experiment:
         # save the records
         if not os.path.exists(output_dir):
             os.makedirs(output_dir)
-        output_path = os.path.join(output_dir, f'{self.name}.pt')
+        output_path = os.path.join(output_dir, f"{self.name}.pt")
         torch.save(records, output_path)
         print(f"Saved results to {output_path}")
 
@@ -54,8 +65,12 @@ class Experiment:
         for obj_name in OBJS:
             final_fitnesses = []
             for run_record in records:
-                if obj_name in run_record and 'fitnesses' in run_record[obj_name] and len(run_record[obj_name]['fitnesses']) > 0:
-                    final_fitness_run = run_record[obj_name]['fitnesses'][-1]
+                if (
+                    obj_name in run_record
+                    and "fitnesses" in run_record[obj_name]
+                    and len(run_record[obj_name]["fitnesses"]) > 0
+                ):
+                    final_fitness_run = run_record[obj_name]["fitnesses"][-1]
                     if isinstance(final_fitness_run, torch.Tensor):
                         final_fitness_run = final_fitness_run.numpy()
                     best_fitness = np.max(final_fitness_run)
@@ -64,16 +79,18 @@ class Experiment:
             if not final_fitnesses:
                 continue
 
-            summary_data.append({
-                'objective': obj_name,
-                'mean_best_fitness': np.mean(final_fitnesses),
-                'std_best_fitness': np.std(final_fitnesses),
-                'min_best_fitness': np.min(final_fitnesses),
-                'max_best_fitness': np.max(final_fitnesses)
-            })
+            summary_data.append(
+                {
+                    "objective": obj_name,
+                    "mean_best_fitness": np.mean(final_fitnesses),
+                    "std_best_fitness": np.std(final_fitnesses),
+                    "min_best_fitness": np.min(final_fitnesses),
+                    "max_best_fitness": np.max(final_fitnesses),
+                }
+            )
 
         df = pd.DataFrame(summary_data)
-        report_path = os.path.join(output_dir, f'{self.name}_report.csv')
+        report_path = os.path.join(output_dir, f"{self.name}_report.csv")
         df.to_csv(report_path, index=False)
         print(f"Saved summary report to {report_path}")
 
@@ -83,8 +100,12 @@ class Experiment:
             plt.figure()
             all_fitnesses_per_step = []
             for run_record in records:
-                if obj_name in run_record and 'fitnesses' in run_record[obj_name] and len(run_record[obj_name]['fitnesses']) > 0:
-                    fitnesses_run = np.array(run_record[obj_name]['fitnesses'])
+                if (
+                    obj_name in run_record
+                    and "fitnesses" in run_record[obj_name]
+                    and len(run_record[obj_name]["fitnesses"]) > 0
+                ):
+                    fitnesses_run = np.array(run_record[obj_name]["fitnesses"])
                     best_fitness_per_step = np.max(fitnesses_run, axis=1)
                     all_fitnesses_per_step.append(best_fitness_per_step)
 
@@ -95,19 +116,19 @@ class Experiment:
             mean_fitness = np.mean(all_fitnesses_per_step, axis=0)
             std_fitness = np.std(all_fitnesses_per_step, axis=0)
 
-            plt.plot(mean_fitness, label='Mean Best Fitness')
+            plt.plot(mean_fitness, label="Mean Best Fitness")
             plt.fill_between(
                 range(len(mean_fitness)),
                 mean_fitness - std_fitness,
                 mean_fitness + std_fitness,
                 alpha=0.2,
-                label='Std Dev'
+                label="Std Dev",
             )
-            plt.xlabel('Step')
-            plt.ylabel('Best Fitness')
-            plt.title(f'Fitness Progression for {obj_name} ({self.name})')
+            plt.xlabel("Step")
+            plt.ylabel("Best Fitness")
+            plt.title(f"Fitness Progression for {obj_name} ({self.name})")
             plt.legend()
-            plot_path = os.path.join(output_dir, f'{self.name}_{obj_name}_plot.png')
+            plot_path = os.path.join(output_dir, f"{self.name}_{obj_name}_plot.png")
             plt.savefig(plot_path)
             plt.close()
             print(f"Saved plot to {plot_path}")
