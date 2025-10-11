@@ -2,99 +2,73 @@
 
 This repo is for our ICLR 2025 paper [Diffusion models are evolutionary algorithms](https://openreview.net/forum?id=xVefsBbG2O), which anayatically proves that diffusion models are a type of evolutionary algorithm. This equivalence allows us to leverage advancements in diffusion models for evolutionary algorithm tasks, including accelerated sampling and latent space diffusion.
 
-![](./experiments/2d_models/two_peaks/images/framwork.jpg)
+![](./experiments/visualizations/2d_models/two_peaks/images/framwork.jpg)
 
 The Diffusion Evolution framework treats inversed diffusion as evolutionary algorithm, where the population estimates its added noise (or their noise-free states) based on its neighbors' fitness then evolves via denoising. The following figure shows the process on optimizing a two-peak density function. The Diffusion Evolution initially has large neighbor range (shown as blue disk), calculating $x_0$ based on the fitness of its neighbors then move toward estimated $x_0$.
 
-![](./experiments/2d_models/figures/process.png)
+![](./experiments/visualizations/2d_models/figures/process.png)
 
 
 ## Install
 
-You can install the package via pip:
+We recommend installing the package in editable mode, which will allow you to modify the source code and have the changes reflected immediately.
 
 ```bash
-pip install diffevo
+# Clone the repository
+git clone https://github.com/Zhangyanbo/diffusion-evolution
+cd diffusion-evolution
+
+# Install the dependencies
+pip install -r requirements.txt
+
+# Install the package in editable mode
+pip install -e .
 ```
-
-or manually install:
-```bash
-clone https://github.com/Zhangyanbo/diffusion-evolution
-cd diffevo/
-pip install .
-```
-
-Some benchmark codes requires dependencies, can be installed via:
-```bash
-pip install cma gym pygame tqdm matplotlib numpy==1.26.4 
-```
-
-Also Pytorch version 2.5 or above is required
-```bash
-pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
-```
-
-
-The benchmark fitness functions can be found here: https://github.com/bhartl/foobench 
 
 ## Typical Usage
 
-In most cases, tuning hyperparameters or adding custom operations is necessary to achieve higher performance. We recommend using the following form for the best balance between conciseness and versatility.
-
-```python
-from diffevo import DDIMScheduler, BayesianGenerator
-from diffevo.examples import two_peak_density
-
-scheduler = DDIMScheduler(num_step=100)
-
-x = torch.randn(512, 2)
-
-for t, alpha in scheduler:
-    fitness = two_peak_density(x, std=0.25)
-    generator = BayesianGenerator(x, fitness, alpha)
-    x = generator(noise=0)
-```
-
-The generator requires fitness values to be non-negative. If your objective
-returns negative values, please apply a mapping (see `diffevo.fitnessmapping`)
-to convert them before calling the generator.
-
-The following are two evolution trajectories of different fitness functions.
-
-## Advanced Usage
-
-We also offer multiple choices for each component to accommodate more advanced use cases:
-
-* In addition to the `DDIMScheduler`, we provide the `DDIMSchedulerCosine`, which features a different $\alpha$ scheduler.
-* We offer multiple fitness mapping functions that map the original fitness to a different value. These can be found in `diffevo.fitnessmapping`.
-* Currently, we have only one version of the generator.
-
-Below is an example of how to change the diffusion process and conduct advanced experiments:
+The `DiffEvo` class provides a high-level interface for running the Diffusion Evolution algorithm. The following example shows how to use it to optimize a simple 2D function.
 
 ```python
 import torch
-from diffevo import DDIMScheduler, BayesianGenerator, DDIMSchedulerCosine
-from diffevo.examples import two_peak_density
-from diffevo.fitnessmapping import Power, Energy, Identity
+from src.diffevo.optimizer import DiffEvo
+from src.diffevo.examples import two_peak_density
 
-scheduler = DDIMSchedulerCosine(num_step=100) # use a different scheduler
+# Initialize the optimizer
+optimizer = DiffEvo(num_step=100)
 
-x = torch.randn(512, 2)
+# Create an initial population
+initial_population = torch.randn(512, 2)
 
-trace = [] # store the trace of the population
-
-mapping_fn = Power(3) # setup the power mapping function
-
-for t, alpha in scheduler:
-    fitness = two_peak_density(x, std=0.25)
-    # apply the power mapping function
-    generator = BayesianGenerator(x, mapping_fn(fitness), alpha)
-    x = generator(noise=0.1)
-    trace.append(x)
-
-trace = torch.stack(trace)
+# Run the optimization
+optimized_population, trace, fitness_counts = optimizer.optimize(
+    two_peak_density,
+    initial_population,
+    trace=True
+)
 ```
 
+## Running Benchmarks
+
+We provide a turnkey evaluation system for running benchmarks and comparing performance against baselines. The `evaluate.py` script is the main entry point for this system.
+
+To run all benchmarks with default settings, simply run:
+
+```bash
+python evaluate.py
+```
+
+You can also run specific benchmarks, specify the number of runs, and change the output directory:
+
+```bash
+python evaluate.py --experiments diffevo cmaes --num_experiments 20 --output_dir results/my_experiment
+```
+
+For a full list of available arguments, run:
+
+```bash
+python evaluate.py --help
+```
 
 ### Cite our work
 

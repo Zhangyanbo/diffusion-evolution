@@ -1,0 +1,101 @@
+from typing import Callable, List, Optional, Tuple, Union
+
+import torch
+from tqdm import tqdm
+
+from .ddim import DDIMScheduler
+from .fitnessmapping import Identity, Power
+from .generator import BayesianGenerator
+
+
+class DiffEvo:
+    """Diffusion evolution algorithm for optimization.
+    This class implements the core logic of the Diffusion Evolution algorithm.
+    It provides a simple interface to run the optimization process.
+    Example:
+        ```python
+        optimizer = DiffEvo(num_step=100)
+        optimized_population, trace, fitness_counts = optimizer.optimize(
+            fitness_function,
+            initial_population,
+            trace=True
+        )
+        ```
+    """
+
+    def __init__(
+        self,
+        num_step: int = 100,
+        noise: float = 1.0,
+        scaling: float = 1.0,
+        fitness_mapping: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
+        scheduler: Optional[DDIMScheduler] = None,
+    ):
+        """
+        Initializes the DiffEvo optimizer.
+        Args:
+            num_step: The number of steps to evolve the population.
+            noise: The scaling factor for the noise added during the DDIM step.
+            scaling: The scaling factor for the population.
+            fitness_mapping: A function that maps fitness values to probabilities.
+                             If None, an identity mapping is used.
+            scheduler: The scheduler for the diffusion process.
+                       If None, a DDIMScheduler is used.
+        """
+        self.num_step = num_step
+        self.scaling = scaling
+        self.noise = noise
+
+        if fitness_mapping is None:
+            self.fitness_mapping = Identity()
+        else:
+            self.fitness_mapping = fitness_mapping
+
+        if scheduler is None:
+            self.scheduler = DDIMScheduler(self.num_step)
+        else:
+            self.scheduler = scheduler
+
+    def optimize(
+        self,
+        fit_fn: Callable[[torch.Tensor], torch.Tensor],
+        initial_population: torch.Tensor,
+        trace: bool = False,
+    ) -> Union[
+        torch.Tensor,
+        Tuple[torch.Tensor, torch.Tensor, List[torch.Tensor]],
+    ]:
+        """
+        Optimizes the population using the Diffusion Evolution algorithm.
+        Args:
+            fit_fn: The fitness function to optimize.
+            initial_population: The initial population.
+            trace: Whether to return the population trace and fitness counts.
+        Returns:
+            If trace is False, returns the optimized population.
+            If trace is True, returns the optimized population, the population trace,
+            and the fitness counts.
+        """
+        x = initial_population
+        fitness_count = []
+
+        if trace:
+            population_trace = [initial_population.clone()]
+
+        for _, alpha in tqdm(self.scheduler):
+            fitness = fit_fn(x * self.scaling)
+            generator = BayesianGenerator(
+                x,
+                self.fitness_mapping(fitness),
+                alpha,
+            )
+            x = generator(noise=self.noise)
+            if trace:
+                population_trace.append(x.clone())
+            fitness_count.append(fitness)
+
+        if trace:
+            population_trace = torch.stack(population_trace) * self.scaling
+            return x, population_trace, fitness_count
+        else:
+            return x

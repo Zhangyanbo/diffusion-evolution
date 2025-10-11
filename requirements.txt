@@ -1,0 +1,11 @@
+cma
+gym
+pygame
+tqdm
+matplotlib
+numpy==1.26.4
+torch
+torchvision
+torchaudio
+pandas
+git+https://github.com/bhartl/foobench.git
