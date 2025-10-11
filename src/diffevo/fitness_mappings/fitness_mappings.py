@@ -28,13 +28,14 @@ class Energy(Identity):
     Returns:
         p: torch.Tensor, the probability of the fitness. Compute by exp(-x / temperature).
     """
-    def __init__(self, temperature=1.0, l2_factor=0.0):
+    def __init__(self, temperature=1.0, l2_factor=0.0, overflow_offset=5):
         super().__init__(l2_factor=l2_factor)
         self.temperature = temperature
+        self.overflow_offset = overflow_offset
     
     def forward(self, x):
         power = -x / self.temperature
-        power = power - power.max() + 5 # avoid overflow
+        power = power - power.max() + self.overflow_offset # avoid overflow
         p = torch.exp(power)
         return p
 

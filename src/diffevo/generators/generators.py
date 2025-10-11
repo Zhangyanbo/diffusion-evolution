@@ -1,16 +1,17 @@
 import torch
 import torch.nn as nn
-from .kde import KDE
+from ..kde import KDE
 
 
 class BayesianEstimator:
     """Bayesian Estimator of the origin points, based on current samples and fitness values."""
-    def __init__(self, x: torch.tensor, fitness: torch.tensor, alpha, density='uniform', h=0.1):
+    def __init__(self, x: torch.tensor, fitness: torch.tensor, alpha, density='uniform', h=0.1, eps=1e-9):
         self.x = x
         self.fitness = fitness
         self.alpha = alpha
         self.density_method = density
         self.h = h
+        self.eps = eps
         if not density in ['uniform', 'kde']:
             raise NotImplementedError(f'Density estimator {density} is not implemented.')
 
@@ -43,9 +44,9 @@ class BayesianEstimator:
         p_diffusion = self.gaussian_prob(x_t, mu, sigma)
 
         # estimate the origin
-        prob = (self.fitness + 1e-9) * (p_diffusion + 1e-9) / (p_x_t + 1e-9)
+        prob = (self.fitness + self.eps) * (p_diffusion + self.eps) / (p_x_t + self.eps)
         z = torch.sum(prob)
-        origin = torch.sum(prob.unsqueeze(1) * self.x, dim=0) / (z + 1e-9)
+        origin = torch.sum(prob.unsqueeze(1) * self.x, dim=0) / (z + self.eps)
 
         return origin
 
@@ -61,8 +62,8 @@ class BayesianEstimator:
         return f'<BayesianEstimator {len(self.x)} samples>'
 
 class LatentBayesianEstimator(BayesianEstimator):
-    def __init__(self, x: torch.tensor, latent: torch.tensor, fitness: torch.tensor, alpha, density='uniform', h=0.1):
-        super().__init__(x, fitness, alpha, density=density, h=h)
+    def __init__(self, x: torch.tensor, latent: torch.tensor, fitness: torch.tensor, alpha, density='uniform', h=0.1, eps=1e-9):
+        super().__init__(x, fitness, alpha, density=density, h=h, eps=eps)
         self.z = latent
 
     def _estimate(self, z_t, p_z_t):
@@ -72,9 +73,9 @@ class LatentBayesianEstimator(BayesianEstimator):
         p_diffusion = self.gaussian_prob(z_t, mu, sigma)
 
         # estimate the origin
-        prob = (self.fitness + 1e-9) * (p_diffusion + 1e-9) / (p_z_t + 1e-9)
+        prob = (self.fitness + self.eps) * (p_diffusion + self.eps) / (p_z_t + self.eps)
         z = torch.sum(prob)
-        origin = torch.sum(prob.unsqueeze(1) * self.x, dim=0) / (z + 1e-9)
+        origin = torch.sum(prob.unsqueeze(1) * self.x, dim=0) / (z + self.eps)
 
         return origin
     

@@ -3,9 +3,9 @@ from typing import Callable, List, Optional, Tuple, Union
 import torch
 from tqdm import tqdm
 
-from .ddim import DDIMScheduler
-from .fitnessmapping import Identity, Power
-from .generator import BayesianGenerator
+from .schedulers import DDIMScheduler
+from .fitness_mappings import Identity
+from .generators import BayesianGenerator
 
 
 class DiffEvo:

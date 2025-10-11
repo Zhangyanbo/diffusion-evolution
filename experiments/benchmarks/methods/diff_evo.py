@@ -1,7 +1,8 @@
 import matplotlib.pyplot as plt
 import torch
 from tqdm import tqdm
-from diffevo import DDIMScheduler, BayesianGenerator, DDIMSchedulerCosine, DDPMScheduler
+from diffevo.schedulers import DDIMScheduler, DDIMSchedulerCosine, DDPMScheduler
+from diffevo.generators import BayesianGenerator
 from .benchmarks import plot_background, get_obj
 from .color_plate import *
 

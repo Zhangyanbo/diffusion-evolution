@@ -62,12 +62,12 @@ class DDIMSchedulerCosine(DDIMScheduler):
             # do something with t, alpha, and alpha_past
     """
 
-    def __init__(self, num_step):
+    def __init__(self, num_step, eps_min=1e-3, eps_max=1-1e-3):
         super().__init__(num_step)
         alpha = torch.cos(torch.linspace(0, torch.pi, num_step)) + 1
         self.alpha = alpha / 2
-        # rescaling alpha to [1e-3, 1-1e-3]
-        self.alpha = (self.alpha + 1e-3) * (1 - 1e-3) / (1 + 1e-3)
+        # rescaling alpha to [eps_min, eps_max]
+        self.alpha = (self.alpha + eps_min) * (eps_max) / (1 + eps_min)
 
 class DDPMScheduler(DDIMScheduler):
     """
