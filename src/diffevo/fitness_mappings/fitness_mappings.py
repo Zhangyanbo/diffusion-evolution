@@ -3,8 +3,10 @@ This module contains classes of fitness mapping function.
 """
 import torch
 
+from .base import BaseFitnessMapping
 
-class Identity:
+
+class Identity(BaseFitnessMapping):
     """Identity fitness mapping function."""
     def __init__(self, l2_factor=0.0):
         self.l2_factor = l2_factor

@@ -19,7 +19,8 @@ from experiments.benchmarks.methods import (
     OpenES_benchmark,
     PEPG_benchmark,
     MAPElite_benchmark,
-    PG_benchmark
+    PG_benchmark,
+    EliteGenerator_benchmark
 )
 
 OBJS = ["rosenbrock", "beale", "himmelblau", "ackley", "rastrigin", "rastrigin_4d", "rastrigin_32d", "rastrigin_256d"]
@@ -171,6 +172,12 @@ experiments_config = {
         "num_steps": 100,
         "limit_val": 100,
         "lr": 1e-3
+    },
+    "elite": {
+        "class": Experiment,
+        "method": EliteGenerator_benchmark,
+        "num_steps": 25,
+        "limit_val": 100
     }
 }
 

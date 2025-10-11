@@ -3,12 +3,13 @@ from typing import Callable, List, Optional, Tuple, Union
 import torch
 from tqdm import tqdm
 
-from .schedulers import DDIMScheduler
-from .fitness_mappings import Identity
-from .generators import BayesianGenerator
+from .base import BaseOptimizer
+from ..schedulers import DDIMScheduler
+from ..fitness_mappings import Identity
+from ..generators import BayesianGenerator
 
 
-class DiffEvo:
+class DiffEvo(BaseOptimizer):
     """Diffusion evolution algorithm for optimization.
     This class implements the core logic of the Diffusion Evolution algorithm.
     It provides a simple interface to run the optimization process.
@@ -30,6 +31,8 @@ class DiffEvo:
         scaling: float = 1.0,
         fitness_mapping: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
         scheduler: Optional[DDIMScheduler] = None,
+        generator_class: type = BayesianGenerator,
+        generator_config: dict = {},
     ):
         """
         Initializes the DiffEvo optimizer.
@@ -41,10 +44,14 @@ class DiffEvo:
                              If None, an identity mapping is used.
             scheduler: The scheduler for the diffusion process.
                        If None, a DDIMScheduler is used.
+            generator_class: The class of the generator to use.
+            generator_config: The configuration for the generator.
         """
         self.num_step = num_step
         self.scaling = scaling
         self.noise = noise
+        self.generator_class = generator_class
+        self.generator_config = generator_config
 
         if fitness_mapping is None:
             self.fitness_mapping = Identity()
@@ -58,7 +65,7 @@ class DiffEvo:
 
     def optimize(
         self,
-        fit_fn: Callable[[torch.Tensor], torch.Tensor],
+        fitness_function: Callable[[torch.Tensor], torch.Tensor],
         initial_population: torch.Tensor,
         trace: bool = False,
     ) -> Union[
@@ -68,7 +75,7 @@ class DiffEvo:
         """
         Optimizes the population using the Diffusion Evolution algorithm.
         Args:
-            fit_fn: The fitness function to optimize.
+            fitness_function: The fitness function to optimize.
             initial_population: The initial population.
             trace: Whether to return the population trace and fitness counts.
         Returns:
@@ -83,11 +90,12 @@ class DiffEvo:
             population_trace = [initial_population.clone()]
 
         for _, alpha in tqdm(self.scheduler):
-            fitness = fit_fn(x * self.scaling)
-            generator = BayesianGenerator(
+            fitness = fitness_function(x * self.scaling)
+            generator = self.generator_class(
                 x,
                 self.fitness_mapping(fitness),
                 alpha,
+                **self.generator_config,
             )
             x = generator(noise=self.noise)
             if trace:

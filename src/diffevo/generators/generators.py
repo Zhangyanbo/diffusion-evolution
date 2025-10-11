@@ -105,12 +105,15 @@ def ddim_step(xt, x0, alphas: tuple, noise: float = None):
         eps + sigma * torch.randn_like(x0)
     return x_next
 
+from .base import BaseGenerator
+
+
 def ddpm_sigma(alphat, alphatp):
     """Compute the default sigma for the DDPM algorithm."""
     return ((1 - alphatp) / (1 - alphat) * (1 - alphat / alphatp)) ** 0.5
 
 
-class BayesianGenerator:
+class BayesianGenerator(BaseGenerator):
     """Bayesian Generator for the DDIM algorithm.
 
     Args:

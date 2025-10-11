@@ -1,8 +1,10 @@
 import torch
 import numpy as np
 
+from .base import BaseScheduler
 
-class DDIMScheduler:
+
+class DDIMScheduler(BaseScheduler):
     """
     DDIMScheduler is a scheduler for the DDIM algorithm.
 
