@@ -35,6 +35,8 @@ setuptools.setup(
         'torchaudio',
         'pandas',
         'foobench @ git+https://github.com/bhartl/foobench.git',
+        'pydantic',
+        'pyyaml',
     ],
     entry_points={
         "console_scripts": [

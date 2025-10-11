@@ -1,0 +1,19 @@
+name: smoketest
+
+optimizer:
+  name: DiffEvo
+  params:
+    num_steps: 1
+    pop_size: 10
+
+problem:
+  name: rosenbrock
+  params:
+    dim: 2
+
+seed: 42
+num_runs: 1
+callbacks:
+  - CSVLogger
+  - ConsoleLogger
+  - PlottingCallback
