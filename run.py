@@ -33,44 +33,52 @@ def main():
         logging.info("Running in full evaluation mode.")
         run_full_evaluation(args)
 
-def run_smoketest():
-    """Runs a minimal smoke test configuration."""
-    logging.info("Starting smoketest...")
-    # Define a minimal configuration for the smoke test
-    smoketest_config = {
-        "diffevo": experiments_config["diffevo"],
-    }
-    smoketest_config["diffevo"]["num_steps"] = 1
-
-    seed = 42
-    num_experiments = 1
-    output_dir = 'results/smoketest'
-
+def _run_experiments(exp_configs, num_experiments, output_dir, seed):
+    """Helper function to run a set of experiments."""
     # Set random seed
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
 
-    logging.info(f"Smoketest configuration: {smoketest_config}")
+    logging.info(f"Experiment configuration: {exp_configs}")
     logging.info(f"Number of runs per experiment: {num_experiments}")
     logging.info(f"Output directory: {output_dir}")
     logging.info(f"Random seed: {seed}")
 
     all_records = {}
-    for name, config in smoketest_config.items():
+    for name, config in exp_configs.items():
         logging.info(f"Running experiment: {name}")
-        experiment_class = config["class"]
-        experiment = experiment_class(
-            name=name,
-            method=config["method"],
-            num_steps=config["num_steps"],
-            limit_val=config["limit_val"],
-            lr=config.get("lr")
-        )
-        records = experiment.run(num_experiments, output_dir)
-        all_records.update(records)
-        logging.info(f"Finished experiment: {name}")
+        try:
+            experiment_class = config["class"]
+            experiment = experiment_class(
+                name=name,
+                method=config["method"],
+                num_steps=config["num_steps"],
+                limit_val=config["limit_val"],
+                lr=config.get("lr")
+            )
+            records = experiment.run(num_experiments, output_dir)
+            all_records.update(records)
+            logging.info(f"Finished experiment: {name}")
+        except Exception as e:
+            logging.error(f"Experiment {name} failed: {e}", exc_info=True)
 
+    return all_records
+
+def run_smoketest():
+    """Runs a minimal smoke test configuration."""
+    logging.info("Starting smoketest...")
+    smoketest_config = {
+        "diffevo": experiments_config["diffevo"],
+    }
+    smoketest_config["diffevo"]["num_steps"] = 1
+
+    _run_experiments(
+        exp_configs=smoketest_config,
+        num_experiments=1,
+        output_dir='results/smoketest',
+        seed=42
+    )
     logging.info("Smoketest completed.")
 
 def run_full_evaluation(args):
@@ -79,7 +87,7 @@ def run_full_evaluation(args):
 
     # Determine which experiments to run
     if 'all' in args.experiments:
-        exp_names = list(experiments_config.keys())
+        exp_to_run = experiments_config
     else:
         valid_names = set(experiments_config.keys())
         exp_names = [name for name in args.experiments if name in valid_names]
@@ -87,31 +95,14 @@ def run_full_evaluation(args):
             invalid_names = set(args.experiments) - valid_names
             raise ValueError(f'Invalid experiment name(s): {", ".join(invalid_names)}. '
                              f'Valid names are: {", ".join(valid_names)}')
+        exp_to_run = {name: experiments_config[name] for name in exp_names}
 
-    # set random seed
-    random.seed(args.seed)
-    np.random.seed(args.seed)
-    torch.manual_seed(args.seed)
-
-    logging.info(f"Running experiments: {', '.join(exp_names)}")
-    logging.info(f"Number of runs per experiment: {args.num_experiments}")
-    logging.info(f"Output directory: {args.output_dir}")
-    logging.info(f"Random seed: {args.seed}")
-
-    all_records = {}
-    for name in exp_names:
-        config = experiments_config[name]
-        experiment_class = config["class"]
-        experiment = experiment_class(
-            name=name,
-            method=config["method"],
-            num_steps=config["num_steps"],
-            limit_val=config["limit_val"],
-            lr=config.get("lr")
-        )
-        records = experiment.run(args.num_experiments, args.output_dir)
-        all_records.update(records)
-
+    _run_experiments(
+        exp_configs=exp_to_run,
+        num_experiments=args.num_experiments,
+        output_dir=args.output_dir,
+        seed=args.seed
+    )
     logging.info("All experiments completed.")
 
 if __name__ == '__main__':
