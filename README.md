@@ -18,65 +18,51 @@ This project is organized with a focus on academic rigor, clarity, and reproduci
 
 ## Installation
 
-We recommend installing the package in editable mode, which allows you to modify the source code and see the changes reflected immediately.
+Getting started is as simple as cloning the repository. The project includes an automated setup script that handles the creation of a virtual environment and the installation of all necessary dependencies.
 
 ```bash
 # Clone the repository
 git clone https://github.com/Zhangyanbo/diffusion-evolution
 cd diffusion-evolution
 
-# Install dependencies
-pip install -r requirements-dev.txt # For running tests
-
-# Install the package in editable mode
-pip install -e .
+# Run the main script
+python run.py --help
 ```
+
+The first time you run `run.py`, it will automatically create a local Python environment in a `.venv` directory, install all dependencies, and then execute the script. Subsequent runs will use this local environment, so you don't need to perform any manual setup or activation.
 
 ## Quick Start
 
-The `diffevo` library provides a high-level interface for evolutionary optimization. Here's a simple example of how to use it to optimize a 2D function:
+To see the script in action, you can run a quick "smoketest" to verify that everything is working correctly.
 
-```python
-import torch
-from diffevo import DiffEvo
-from diffevo.examples import two_peak_density
-
-# Initialize the optimizer
-optimizer = DiffEvo(num_step=100)
-
-# Create an initial population
-initial_population = torch.randn(512, 2)
-
-# Run the optimization
-optimized_population, trace, fitness_counts = optimizer.optimize(
-    two_peak_density,
-    initial_population,
-    trace=True
-)
+```bash
+python run.py --smoketest
 ```
+
+This will run a minimal configuration of the `diffevo` experiment and save the results to the `results/smoketest` directory.
 
 ## Running Benchmarks
 
-We provide a turnkey evaluation system for running benchmarks and comparing performance against baselines.
+We provide a turnkey evaluation system for running benchmarks and comparing performance against baselines, all through `run.py`.
 
 ### Running Pre-defined Experiment Suites
 
-To run all pre-defined benchmarks with default settings, use the `diffevo-evaluate` command-line tool:
+To run all pre-defined benchmarks with default settings, simply execute the script:
 
 ```bash
-diffevo-evaluate
+python run.py
 ```
 
 You can also run specific benchmarks, specify the number of runs, and change the output directory:
 
 ```bash
-diffevo-evaluate --experiments diffevo cmaes --num_experiments 20 --output_dir results/my_experiment
+python run.py --experiments diffevo cmaes --num_experiments 20 --output_dir results/my_experiment
 ```
 
 For a full list of available arguments, run:
 
 ```bash
-diffevo-evaluate --help
+python run.py --help
 ```
 
 ### Defining New Experiment Suites
