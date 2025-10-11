@@ -104,6 +104,7 @@ def _diffevo_experiment(obj, num_pop, num_step, scaling, dim, generator_class, g
     scheduler = scheduler(num_step=num_step) if scheduler else DDIMSchedulerCosine(num_step=num_step)
     x = torch.randn(num_pop, dim)
     trace, x0_trace, fitnesses, x0_fitness = [], [], [], []
+    x0_fit = None  # Initialize x0_fit to None
     for _, alpha in scheduler:
         fitness = obj(x * scaling)
         fitnesses.append(fitness)
@@ -114,8 +115,15 @@ def _diffevo_experiment(obj, num_pop, num_step, scaling, dim, generator_class, g
         trace.append(x.clone() * scaling)
         x0_trace.append(x0.clone() * scaling)
     fitnesses.append(obj(x * scaling))
-    x0_fitness.append(x0_fit)
-    return x*scaling, torch.stack(trace), torch.stack(x0_trace), torch.stack(fitnesses), torch.stack(x0_fitness)
+    if x0_fit is not None:
+        x0_fitness.append(x0_fit)
+
+    trace = torch.stack(trace) if trace else torch.empty(0)
+    x0_trace = torch.stack(x0_trace) if x0_trace else torch.empty(0)
+    fitnesses = torch.stack(fitnesses) if fitnesses else torch.empty(0)
+    x0_fitness = torch.stack(x0_fitness) if x0_fitness else torch.empty(0)
+
+    return x*scaling, trace, x0_trace, fitnesses, x0_fitness
 
 def DiffEvo_benchmark(objs, num_steps, **kwargs):
     """DiffEvo benchmark function."""

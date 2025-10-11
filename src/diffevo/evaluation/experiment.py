@@ -56,6 +56,8 @@ class Experiment:
             for run_record in records:
                 if obj_name in run_record and 'fitnesses' in run_record[obj_name] and len(run_record[obj_name]['fitnesses']) > 0:
                     final_fitness_run = run_record[obj_name]['fitnesses'][-1]
+                    if isinstance(final_fitness_run, torch.Tensor):
+                        final_fitness_run = final_fitness_run.numpy()
                     best_fitness = np.max(final_fitness_run)
                     final_fitnesses.append(best_fitness)
 
