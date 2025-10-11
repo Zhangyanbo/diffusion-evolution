@@ -120,51 +120,61 @@ def plot_background(obj, ax=None, title=None):
 # endregion
 
 
-# region: CMA-ES Benchmark
-def CMAES_experiment(obj, num_steps=10, sigma_init=1):
-    from src.diffevo.es import CMAES
-
-    es = CMAES(
-        num_params=2,
-        popsize=512,
-        sigma_init=sigma_init,
-        weight_decay=1e-3,
-        inopts={"seed": np.nan},
-    )
-    populations, fitnesses, mu, cor = [], [], [np.zeros(2)], [np.eye(2) * sigma_init**2]
-    for i in range(num_steps):
+# region: Evolution Strategy Benchmarks
+def es_experiment(es_class, obj, num_steps=10, **es_kwargs):
+    """Generic experiment function for an ES algorithm."""
+    es = es_class(num_params=2, **es_kwargs)
+    populations, fitnesses = [], []
+    for _ in range(num_steps):
         pop = es.ask()
         populations.append(pop)
-        mu.append(es.cma.mean)
-        cor.append(es.cma.C)
         fitness = obj(pop)
         es.tell(fitness)
         fitnesses.append(fitness)
-    mu, cor, populations, fitnesses = (
-        np.stack(mu),
-        np.stack(cor),
-        np.stack(populations),
-        np.stack(fitnesses),
-    )
-    return (
-        es,
-        mu,
-        cor,
-        torch.from_numpy(populations).float(),
-        torch.from_numpy(fitnesses).float(),
-    )
+    return es, torch.from_numpy(np.array(populations)).float(), torch.from_numpy(np.array(fitnesses)).float()
+
+
+def es_benchmark(es_class, objs, num_steps, es_kwargs, **kwargs):
+    """Generic benchmark function for an ES algorithm."""
+    record = {}
+    for foo_name in objs:
+        obj, obj_rescaled = get_obj(foo_name, **kwargs)
+        _, _, fitnesses = es_experiment(
+            es_class, obj_rescaled, num_steps=num_steps, **es_kwargs
+        )
+        record[foo_name] = {"fitnesses": fitnesses}
+    return record
 
 
 def CMAES_benchmark(objs, num_steps, **kwargs):
     """CMA-ES benchmark function."""
-    record = {}
-    for foo_name in objs:
-        obj, obj_rescaled = get_obj(foo_name, **kwargs)
-        es, mu, cor, trace, fitnesses = CMAES_experiment(
-            obj_rescaled, num_steps=num_steps, sigma_init=kwargs.get("sigma_init", 4)
-        )
-        record[foo_name] = {"fitnesses": fitnesses}
-    return record
+    from src.diffevo.es import CMAES
+    return es_benchmark(CMAES, objs, num_steps,
+                        es_kwargs={
+                            "popsize": 512, "sigma_init": kwargs.get("sigma_init", 4),
+                            "weight_decay": 1e-3, "inopts": {"seed": np.nan}
+                        }, **kwargs)
+
+
+def OpenES_benchmark(objs, num_steps, **kwargs):
+    """OpenES benchmark function."""
+    return es_benchmark(OpenES, objs, num_steps,
+                        es_kwargs={
+                            "popsize": 512, "sigma_init": kwargs.get("sigma_init", 4),
+                            "learning_rate": 1000,
+                            "learning_rate_decay": 0.00001 ** (1 / num_steps),
+                            "sigma_decay": 0.01 ** (1 / num_steps)
+                        }, **kwargs)
+
+
+def PEPG_benchmark(objs, num_steps, **kwargs):
+    """PEPG benchmark function."""
+    from src.diffevo.es import PEPG
+    return es_benchmark(PEPG, objs, num_steps,
+                        es_kwargs={
+                            "popsize": 512, "sigma_init": kwargs.get("sigma_init", 4),
+                            "sigma_decay": 0.01 ** (1 / num_steps), "elite_ratio": 0.1
+                        }, **kwargs)
 
 
 # endregion
@@ -273,6 +283,55 @@ def LatentDiffEvo_benchmark(objs, num_steps, **kwargs):
 # endregion
 
 
+# region: OpenES
+class OpenES:
+    def __init__(
+        self,
+        num_params,
+        popsize,
+        sigma_init=1,
+        learning_rate=1e-3,
+        learning_rate_decay=1,
+        sigma_decay=1,
+        momentum=0.9,
+    ):
+        (
+            self.num_params,
+            self.popsize,
+            self.sigma,
+            self.learning_rate,
+            self.sigma_decay,
+            self.learning_rate_decay,
+            self.momentum,
+        ) = (
+            num_params,
+            popsize,
+            np.ones(num_params) * sigma_init,
+            learning_rate,
+            sigma_decay,
+            learning_rate_decay,
+            momentum,
+        )
+        self.theta, self.velocity, self.eps = (
+            np.zeros(num_params),
+            np.zeros(num_params),
+            None,
+        )
+
+    def ask(self):
+        self.eps = np.random.randn(self.popsize, self.num_params)
+        return self.theta + self.sigma * self.eps
+
+    def tell(self, fitnesses):
+        fitnesses = np.array(fitnesses).reshape(-1, 1)
+        dmu = (fitnesses * self.eps).mean(axis=0) / self.sigma
+        self.velocity = self.momentum * self.velocity + (1 - self.momentum) * dmu
+        self.theta += self.learning_rate * self.velocity
+        self.sigma *= self.sigma_decay
+        self.learning_rate *= self.learning_rate_decay
+
+# endregion
+
 # region: MAP-Elite Benchmark
 def MapEliteExperiment(
     obj, init_num_pop=100, num_iter=256, sigma_mut=0.1, sigma_init=1, grid_size=10
@@ -322,92 +381,6 @@ def MAPElite_benchmark(objs, num_steps, **kwargs):
 # endregion
 
 
-# region: OpenES Benchmark
-class OpenES:
-    def __init__(
-        self,
-        num_params,
-        popsize,
-        sigma_init=1,
-        learning_rate=1e-3,
-        learning_rate_decay=1,
-        sigma_decay=1,
-        momentum=0.9,
-    ):
-        (
-            self.num_params,
-            self.popsize,
-            self.sigma,
-            self.learning_rate,
-            self.sigma_decay,
-            self.learning_rate_decay,
-            self.momentum,
-        ) = (
-            num_params,
-            popsize,
-            np.ones(num_params) * sigma_init,
-            learning_rate,
-            sigma_decay,
-            learning_rate_decay,
-            momentum,
-        )
-        self.theta, self.velocity, self.eps = (
-            np.zeros(num_params),
-            np.zeros(num_params),
-            None,
-        )
-
-    def ask(self):
-        self.eps = np.random.randn(self.popsize, self.num_params)
-        return self.theta + self.sigma * self.eps
-
-    def tell(self, fitnesses):
-        fitnesses = np.array(fitnesses).reshape(-1, 1)
-        dmu = (fitnesses * self.eps).mean(axis=0) / self.sigma
-        self.velocity = self.momentum * self.velocity + (1 - self.momentum) * dmu
-        self.theta += self.learning_rate * self.velocity
-        self.sigma *= self.sigma_decay
-        self.learning_rate *= self.learning_rate_decay
-
-
-def OpenES_experiment(obj, num_steps=100, sigma_init=1):
-    es = OpenES(
-        num_params=2,
-        popsize=512,
-        sigma_init=sigma_init,
-        learning_rate=1000,
-        learning_rate_decay=0.00001 ** (1 / num_steps),
-        sigma_decay=0.01 ** (1 / num_steps),
-    )
-    populations, fitnesses, mu = [], [], []
-    for i in range(num_steps):
-        pop = es.ask()
-        populations.append(pop)
-        fitness = obj(pop)
-        fitnesses.append(fitness)
-        mu.append(es.theta.copy())
-        es.tell(fitness)
-    return (
-        es,
-        torch.from_numpy(np.stack(populations)).float(),
-        torch.from_numpy(np.stack(fitnesses)).float(),
-        torch.from_numpy(np.stack(mu)).float(),
-    )
-
-
-def OpenES_benchmark(objs, num_steps, **kwargs):
-    """OpenES benchmark function."""
-    record = {}
-    for foo_name in objs:
-        obj, obj_rescaled = get_obj(foo_name, **kwargs)
-        es, traj, fitnesses, mu = OpenES_experiment(
-            obj_rescaled, num_steps=num_steps, sigma_init=kwargs.get("sigma_init", 4)
-        )
-        record[foo_name] = {"fitnesses": fitnesses}
-    return record
-
-
-# endregion
 
 
 # region: PEPG Benchmark
@@ -439,16 +412,6 @@ def PEPG_experiment(obj, num_steps=10, sigma_init=1):
     )
 
 
-def PEPG_benchmark(objs, num_steps, **kwargs):
-    """PEPG benchmark function."""
-    record = {}
-    for foo_name in objs:
-        obj, obj_rescaled = get_obj(foo_name, **kwargs)
-        es, traj, mus, sigmas, fitnesses = PEPG_experiment(
-            obj_rescaled, num_steps=num_steps, sigma_init=kwargs.get("sigma_init", 4)
-        )
-        record[foo_name] = {"fitnesses": fitnesses}
-    return record
 
 
 # endregion

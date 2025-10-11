@@ -147,7 +147,7 @@ class PEPG:
 
         reward = reward_table[reward_offset:]
         if self.use_elite:
-            idx = np.argsort(reward)[::-1][0:self.elite_popsize]
+            idx = np.argsort(reward)[::-1][0 : self.elite_popsize]
         else:
             idx = np.argsort(reward)[::-1]
 
@@ -182,7 +182,7 @@ class PEPG:
         if self.use_elite:
             self.mu += self.epsilon_full[idx].mean(axis=0)
         else:
-            rT = reward[:self.batch_size] - reward[self.batch_size:]
+            rT = reward[: self.batch_size] - reward[self.batch_size :]
             change_mu = np.dot(rT, epsilon)
             self.optimizer.stepsize = self.learning_rate
             self.optimizer.update(-change_mu)
@@ -193,18 +193,14 @@ class PEPG:
             stdev_reward = 1.0
             if not self.rank_fitness:
                 stdev_reward = reward.std()
-            S = (epsilon ** 2 - sigma ** 2) / sigma
-            reward_avg = (reward[:self.batch_size] + reward[self.batch_size:]) / 2.0
+            S = (epsilon**2 - sigma**2) / sigma
+            reward_avg = (reward[: self.batch_size] + reward[self.batch_size :]) / 2.0
             rS = reward_avg - b
             delta_sigma = (np.dot(rS, S)) / (2 * self.batch_size * stdev_reward)
 
             change_sigma = self.sigma_alpha * delta_sigma
-            change_sigma = np.minimum(
-                change_sigma, self.sigma_max_change * self.sigma
-            )
-            change_sigma = np.maximum(
-                change_sigma, -self.sigma_max_change * self.sigma
-            )
+            change_sigma = np.minimum(change_sigma, self.sigma_max_change * self.sigma)
+            change_sigma = np.maximum(change_sigma, -self.sigma_max_change * self.sigma)
             self.sigma += change_sigma
 
         if self.sigma_decay < 1:

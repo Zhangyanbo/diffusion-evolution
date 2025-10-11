@@ -35,8 +35,8 @@ benchmark_definitions = [
 ]
 
 experiments_config = {
-    benchmark.__name__.replace("_benchmark", "").replace("generator", "").lower(): create_experiment_config(
-        benchmark, num_steps, **kwargs
-    )
+    benchmark.__name__.replace("_benchmark", "")
+    .replace("generator", "")
+    .lower(): create_experiment_config(benchmark, num_steps, **kwargs)
     for benchmark, num_steps, kwargs in benchmark_definitions
 }

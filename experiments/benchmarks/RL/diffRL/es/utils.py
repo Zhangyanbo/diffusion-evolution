@@ -45,7 +45,9 @@ class SGD(Optimizer):
 
 
 class Adam(Optimizer):
-    def __init__(self, mu, num_params, stepsize, beta1=0.99, beta2=0.999, epsilon=1e-08):
+    def __init__(
+        self, mu, num_params, stepsize, beta1=0.99, beta2=0.999, epsilon=1e-08
+    ):
         Optimizer.__init__(self, mu, num_params, epsilon=epsilon)
         self.stepsize = stepsize
         self.beta1 = beta1

@@ -120,6 +120,8 @@ class CMAES:
     def best_param(self):
         return self.cma.result[0]
 
-    def result(self,):
+    def result(
+        self,
+    ):
         r = self.cma.result
         return r[0], -r[1], -r[1], r[6]
