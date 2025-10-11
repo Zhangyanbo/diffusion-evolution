@@ -1,16 +1,10 @@
 import argparse
 import torch
-import os
 import numpy as np
 import random
-import sys
-
-# Add the project root to the python path to allow imports from src and experiments
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '.'))
-sys.path.insert(0, project_root)
 
 from experiments.suites import experiments_config
-from src.diffevo.evaluation.experiment import Experiment
+from diffevo.evaluation.experiment import Experiment
 
 def main():
     """Main function to run the evaluation script."""

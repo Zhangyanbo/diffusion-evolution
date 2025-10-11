@@ -3,7 +3,7 @@ from .schedulers import DDIMScheduler, DDIMSchedulerCosine, DDPMScheduler
 from .generators import BayesianGenerator, LatentBayesianGenerator
 from .fitness_mappings import Identity, Power, Energy
 from . import examples
-from .latent import RandomProjection
+from .utils import RandomProjection
 
 __all__ = [
     "DiffEvo",

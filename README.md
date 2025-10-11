@@ -25,8 +25,7 @@ We recommend installing the package in editable mode, which allows you to modify
 git clone https://github.com/Zhangyanbo/diffusion-evolution
 cd diffusion-evolution
 
-# Install the dependencies
-pip install -r requirements.txt
+# Install dependencies
 pip install -r requirements-dev.txt # For running tests
 
 # Install the package in editable mode
@@ -39,8 +38,8 @@ The `diffevo` library provides a high-level interface for evolutionary optimizat
 
 ```python
 import torch
-from src.diffevo import DiffEvo
-from src.diffevo.examples import two_peak_density
+from diffevo import DiffEvo
+from diffevo.examples import two_peak_density
 
 # Initialize the optimizer
 optimizer = DiffEvo(num_step=100)
@@ -86,8 +85,8 @@ You can easily define your own experiment suites by creating or modifying files 
 
 ```python
 # experiments/my_suite.py
-from src.diffevo.evaluation.experiment import Experiment
-from src.diffevo.benchmarks import MyCustomBenchmark
+from diffevo.evaluation.experiment import Experiment
+from diffevo.benchmarks import MyCustomBenchmark
 
 experiments_config = {
     "my-custom-experiment": {

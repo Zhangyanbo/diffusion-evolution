@@ -1,4 +1,4 @@
-from src.diffevo.benchmarks import (
+from diffevo.benchmarks import (
     DiffEvo_benchmark,
     LatentDiffEvo_benchmark,
     CMAES_benchmark,
@@ -8,56 +8,26 @@ from src.diffevo.benchmarks import (
     PG_benchmark,
     EliteGenerator_benchmark
 )
-from src.diffevo.evaluation.experiment import Experiment
+from diffevo.evaluation.experiment import Experiment
+
+def create_experiment_config(method, num_steps, limit_val=100, **kwargs):
+    """Helper function to create an experiment configuration."""
+    config = {
+        "class": Experiment,
+        "method": method,
+        "num_steps": num_steps,
+        "limit_val": limit_val,
+    }
+    config.update(kwargs)
+    return config
 
 experiments_config = {
-    "diffevo": {
-        "class": Experiment,
-        "method": DiffEvo_benchmark,
-        "num_steps": 25,
-        "limit_val": 100
-    },
-    "latentdiffevo": {
-        "class": Experiment,
-        "method": LatentDiffEvo_benchmark,
-        "num_steps": 25,
-        "limit_val": 100
-    },
-    "cmaes": {
-        "class": Experiment,
-        "method": CMAES_benchmark,
-        "num_steps": 25,
-        "limit_val": 100
-    },
-    "openes": {
-        "class": Experiment,
-        "method": OpenES_benchmark,
-        "num_steps": 1000,
-        "limit_val": 100
-    },
-    "pepg": {
-        "class": Experiment,
-        "method": PEPG_benchmark,
-        "num_steps": 25,
-        "limit_val": 100
-    },
-    "mapelite": {
-        "class": Experiment,
-        "method": MAPElite_benchmark,
-        "num_steps": 25,
-        "limit_val": 100
-    },
-    "pg": {
-        "class": Experiment,
-        "method": PG_benchmark,
-        "num_steps": 100,
-        "limit_val": 100,
-        "lr": 1e-3
-    },
-    "elite": {
-        "class": Experiment,
-        "method": EliteGenerator_benchmark,
-        "num_steps": 25,
-        "limit_val": 100
-    }
+    "diffevo": create_experiment_config(DiffEvo_benchmark, 25),
+    "latentdiffevo": create_experiment_config(LatentDiffEvo_benchmark, 25),
+    "cmaes": create_experiment_config(CMAES_benchmark, 25),
+    "openes": create_experiment_config(OpenES_benchmark, 1000),
+    "pepg": create_experiment_config(PEPG_benchmark, 25),
+    "mapelite": create_experiment_config(MAPElite_benchmark, 25),
+    "pg": create_experiment_config(PG_benchmark, 100, lr=1e-3),
+    "elite": create_experiment_config(EliteGenerator_benchmark, 25),
 }

@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from ..kde import KDE
+from ..utils import KDE
 
 
 class BayesianEstimator:

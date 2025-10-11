@@ -23,6 +23,19 @@ setuptools.setup(
     package_dir={"": "src"},
     packages=setuptools.find_packages(where="src"),
     python_requires=">=3.6",
+    install_requires=[
+        'cma',
+        'gym',
+        'pygame',
+        'tqdm',
+        'matplotlib',
+        'numpy==1.26.4',
+        'torch',
+        'torchvision',
+        'torchaudio',
+        'pandas',
+        'foobench @ git+https://github.com/bhartl/foobench.git',
+    ],
     entry_points={
         "console_scripts": [
             "diffevo-evaluate = run_evaluation:main",
