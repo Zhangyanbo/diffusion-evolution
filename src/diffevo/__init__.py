@@ -1,4 +1,4 @@
-from .optimizer import DiffEvo
+from .optimizers.diffevo import DiffEvo
 from .schedulers import DDIMScheduler, DDIMSchedulerCosine, DDPMScheduler
 from .generators import BayesianGenerator, LatentBayesianGenerator
 from .fitness_mappings import Identity, Power, Energy

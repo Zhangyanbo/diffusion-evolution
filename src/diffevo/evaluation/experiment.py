@@ -1,27 +1,9 @@
-import argparse
 import torch
 import os
 import numpy as np
-import random
-from tqdm import tqdm
-import sys
 import pandas as pd
 import matplotlib.pyplot as plt
-
-# Add the project root to the python path to allow imports from src and experiments
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '.'))
-sys.path.insert(0, project_root)
-
-from experiments.benchmarks.methods import (
-    DiffEvo_benchmark,
-    LatentDiffEvo_benchmark,
-    CMAES_benchmark,
-    OpenES_benchmark,
-    PEPG_benchmark,
-    MAPElite_benchmark,
-    PG_benchmark,
-    EliteGenerator_benchmark
-)
+from tqdm import tqdm
 
 OBJS = ["rosenbrock", "beale", "himmelblau", "ackley", "rastrigin", "rastrigin_4d", "rastrigin_32d", "rastrigin_256d"]
 
@@ -127,110 +109,3 @@ class Experiment:
             plt.savefig(plot_path)
             plt.close()
             print(f"Saved plot to {plot_path}")
-
-# A dictionary mapping experiment names to their corresponding classes and parameters
-experiments_config = {
-    "diffevo": {
-        "class": Experiment,
-        "method": DiffEvo_benchmark,
-        "num_steps": 25,
-        "limit_val": 100
-    },
-    "latentdiffevo": {
-        "class": Experiment,
-        "method": LatentDiffEvo_benchmark,
-        "num_steps": 25,
-        "limit_val": 100
-    },
-    "cmaes": {
-        "class": Experiment,
-        "method": CMAES_benchmark,
-        "num_steps": 25,
-        "limit_val": 100
-    },
-    "openes": {
-        "class": Experiment,
-        "method": OpenES_benchmark,
-        "num_steps": 1000,
-        "limit_val": 100
-    },
-    "pepg": {
-        "class": Experiment,
-        "method": PEPG_benchmark,
-        "num_steps": 25,
-        "limit_val": 100
-    },
-    "mapelite": {
-        "class": Experiment,
-        "method": MAPElite_benchmark,
-        "num_steps": 25,
-        "limit_val": 100
-    },
-    "pg": {
-        "class": Experiment,
-        "method": PG_benchmark,
-        "num_steps": 100,
-        "limit_val": 100,
-        "lr": 1e-3
-    },
-    "elite": {
-        "class": Experiment,
-        "method": EliteGenerator_benchmark,
-        "num_steps": 25,
-        "limit_val": 100
-    }
-}
-
-def main():
-    """Main function to run the evaluation script."""
-    parser = argparse.ArgumentParser(description='Run Diffusion Evolution benchmarks')
-    parser.add_argument('--experiments', nargs='+', default=['all'],
-                       help='List of experiments to run. Use experiment names or "all" for all experiments. '
-                            f'Valid names: {", ".join(experiments_config.keys())}')
-    parser.add_argument('--num_experiments', type=int, default=10,
-                        help='The number of times to run each experiment.')
-    parser.add_argument('--output_dir', type=str, default='results/records',
-                        help='The directory to save the experiment results.')
-    parser.add_argument('--seed', type=int, default=42,
-                        help='The random seed to use.')
-    args = parser.parse_args()
-
-    # Determine which experiments to run
-    if 'all' in args.experiments:
-        exp_names = list(experiments_config.keys())
-    else:
-        valid_names = set(experiments_config.keys())
-        exp_names = [name for name in args.experiments if name in valid_names]
-        if len(exp_names) != len(args.experiments):
-            invalid_names = set(args.experiments) - valid_names
-            raise ValueError(f'Invalid experiment name(s): {", ".join(invalid_names)}. '
-                             f'Valid names are: {", ".join(valid_names)}')
-
-    # set random seed
-    random.seed(args.seed)
-    np.random.seed(args.seed)
-    torch.manual_seed(args.seed)
-
-    print(f"Running experiments: {', '.join(exp_names)}")
-    print(f"Number of runs per experiment: {args.num_experiments}")
-    print(f"Output directory: {args.output_dir}")
-    print(f"Random seed: {args.seed}")
-
-    all_records = {}
-    for name in exp_names:
-        config = experiments_config[name]
-        experiment_class = config["class"]
-        experiment = experiment_class(
-            name=name,
-            method=config["method"],
-            num_steps=config["num_steps"],
-            limit_val=config["limit_val"],
-            lr=config.get("lr")
-        )
-        records = experiment.run(args.num_experiments, args.output_dir)
-        all_records.update(records)
-
-    print("All experiments completed.")
-
-if __name__ == '__main__':
-    main()
