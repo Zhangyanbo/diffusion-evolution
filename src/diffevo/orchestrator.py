@@ -32,18 +32,38 @@ class Orchestrator:
 
     def _init_optimizer(self):
         """Dynamically imports and instantiates the optimizer."""
+        optimizer_name = self.config.optimizer.name
         try:
+            # Check standard optimizers first
             optimizer_module = importlib.import_module("diffevo.optimizers.diffevo")
-            optimizer_class = getattr(optimizer_module, self.config.optimizer.name)
+            optimizer_class = getattr(optimizer_module, optimizer_name)
         except (AttributeError, ModuleNotFoundError):
-            optimizer_module = importlib.import_module("diffevo.es")
-            optimizer_class = getattr(optimizer_module, self.config.optimizer.name)
+            try:
+                # Check ES optimizers
+                optimizer_module = importlib.import_module("diffevo.es")
+                optimizer_class = getattr(optimizer_module, optimizer_name)
+            except (AttributeError, ModuleNotFoundError):
+                # Check for graph optimizers
+                optimizer_module = importlib.import_module("diffevo.optimizers.graph_diffevo")
+                optimizer_class = getattr(optimizer_module, optimizer_name)
 
         params = self.config.optimizer.params.copy()
-        params.pop('num_steps', None) # num_steps is used by the orchestrator, not the optimizer
+        # Pass num_steps to optimizers that might need it (like GraphDiffEvo)
+        num_steps = params.pop('num_steps', 100)
+
+        # Consolidate pop_size and num_params as they are common
+        pop_size = params.pop('pop_size', 512)
+
+        # Pass callbacks to the optimizer if it accepts them
+        import inspect
+        sig = inspect.signature(optimizer_class.__init__)
+        if 'callbacks' in sig.parameters:
+            params['callbacks'] = self.callbacks
+
         return optimizer_class(
             num_params=self.problem.dim,
-            popsize=params.pop('pop_size', 512),
+            popsize=pop_size,
+            num_step=num_steps,
             **params
         )
 
@@ -100,21 +120,27 @@ class Orchestrator:
         for callback in self.callbacks:
             callback.on_experiment_start(self)
 
-        num_steps = self.config.optimizer.params.get('num_steps', 100)
-        for step in range(num_steps):
-            population = self.optimizer.ask()
-            fitnesses = self.problem.evaluate(population)
-            self.optimizer.tell(fitnesses)
+        # Check if the optimizer has a custom `optimize` method
+        if hasattr(self.optimizer, 'optimize') and callable(getattr(self.optimizer, 'optimize')):
+            # This path is for optimizers that manage their own loop, like GraphDiffEvo
+            self.optimizer.optimize(self.problem, self)
+        else:
+            # This path is for traditional ask/tell optimizers
+            num_steps = self.config.optimizer.params.get('num_steps', 100)
+            for step in range(num_steps):
+                population = self.optimizer.ask()
+                fitnesses = self.problem.evaluate(population)
+                self.optimizer.tell(fitnesses)
 
-            step_data = {
-                'step': step,
-                'population': population,
-                'fitnesses': fitnesses,
-                'best_fitness': torch.max(fitnesses).item()
-            }
+                step_data = {
+                    'step': step,
+                    'population': population,
+                    'fitnesses': fitnesses,
+                    'best_fitness': torch.max(fitnesses).item()
+                }
 
-            for callback in self.callbacks:
-                callback.on_step_end(self, step_data)
+                for callback in self.callbacks:
+                    callback.on_step_end(self, step_data)
 
         for callback in self.callbacks:
             callback.on_experiment_end(self)

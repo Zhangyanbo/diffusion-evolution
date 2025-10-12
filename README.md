@@ -36,55 +36,67 @@ The first time you run `run.py`, it will automatically create a local Python env
 To see the script in action, you can run a quick "smoketest" to verify that everything is working correctly.
 
 ```bash
-python run.py --smoketest
+python run.py configs/smoketest.yaml
 ```
 
-This will run a minimal configuration of the `diffevo` experiment and save the results to the `results/smoketest` directory.
+This will run a minimal configuration and save the results to a timestamped directory in `results/`.
 
-## Running Benchmarks
+## Running Experiments
 
-We provide a turnkey evaluation system for running benchmarks and comparing performance against baselines, all through `run.py`.
-
-### Running Pre-defined Experiment Suites
-
-To run all pre-defined benchmarks with default settings, simply execute the script:
+All experiments are run through `run.py`, which takes a YAML configuration file as an argument.
 
 ```bash
-python run.py
+python run.py <path_to_config>.yaml
 ```
 
-You can also run specific benchmarks, specify the number of runs, and change the output directory:
+We provide several example configurations in the `configs/` directory.
 
-```bash
-python run.py --experiments diffevo cmaes --num_experiments 20 --output_dir results/my_experiment
-```
+## Graph Evolution Framework
 
-For a full list of available arguments, run:
+This repository includes a specialized framework for graph-based optimization problems using Diffusion Evolution. This framework is designed to be extensible, allowing researchers to easily define new graph problems and apply the `GraphDiffEvo` optimizer to them.
 
-```bash
-python run.py --help
-```
+### Running Graph Evolution Experiments
 
-### Defining New Experiment Suites
+We provide two example graph-based experiments:
 
-You can easily define your own experiment suites by creating or modifying files in the `experiments/` directory. For example, to add a new suite, create a new file like `experiments/my_suite.py` and define an `experiments_config` dictionary:
+1.  **Graph Flow**: This experiment attempts to evolve a graph that maximizes the "flow" of capacity from a source node to a sink node. To run it:
+    ```bash
+    python run.py configs/graph_flow.yaml
+    ```
+
+2.  **Max Clique**: This experiment attempts to find the largest clique (a fully connected subgraph) in a graph. To run it:
+    ```bash
+    python run.py configs/max_clique.yaml
+    ```
+
+### Creating a New Graph Problem
+
+To define a new graph-based problem, you need to:
+
+1.  **Create a New Problem Class**: In `src/diffevo/problems.py`, create a new class that inherits from `Problem`.
+2.  **Implement `__init__`**: The constructor should call the parent constructor with the problem's name and dimension (`num_nodes ** 2`).
+3.  **Implement `_create_objective`**: This method should return a fitness function. The fitness function will receive a population of individuals (each a flattened adjacency matrix) and must return a tensor of corresponding fitness scores.
+
+Here is a simple template:
 
 ```python
-# experiments/my_suite.py
-from diffevo.evaluation.experiment import Experiment
-from diffevo.benchmarks import MyCustomBenchmark
+# In src/diffevo/problems.py
+class MyGraphProblem(Problem):
+    def __init__(self, dim, num_nodes):
+        self.num_nodes = num_nodes
+        super().__init__("mygraphproblem", dim)
 
-experiments_config = {
-    "my-custom-experiment": {
-        "class": Experiment,
-        "method": MyCustomBenchmark,
-        "num_steps": 50,
-        "limit_val": 100
-    },
-}
+    def _create_objective(self):
+        def compute_fitness(pop):
+            # Your fitness logic here
+            # - Reshape individuals to adjacency matrices
+            # - Calculate fitness for each matrix in the population
+            # - Return a tensor of fitness scores
+            pass
+        return compute_fitness
 ```
 
-You can then run this new suite by pointing the evaluation script to it (the script will dynamically load the config).
+4.  **Create a Configuration File**: Create a new YAML file in the `configs/` directory. Copy an existing configuration (like `configs/graph_flow.yaml`) and update the `problem.name` to match your new class (in lowercase).
 
 ## Citing Our Work
 

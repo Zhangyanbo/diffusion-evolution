@@ -1,7 +1,7 @@
 import torch
 import matplotlib.pyplot as plt
 from diffevo import DiffEvo
-from diffevo.examples import two_peak_density
+from diffevo.examples.density_functions import two_peak_density
 
 
 def add_circle(mu, r, alpha=0.1):

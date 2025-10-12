@@ -1,0 +1,21 @@
+name: graph_flow_experiment
+seed: 42
+num_runs: 1
+
+problem:
+  name: graphflow
+  params:
+    dim: 9
+    num_nodes: 3
+
+optimizer:
+  name: GraphDiffEvo
+  params:
+    pop_size: 512
+    num_steps: 100
+    sigma_m: 0.0
+    power: 3.0
+
+callbacks:
+  - CSVLogger
+  - PlottingCallback
