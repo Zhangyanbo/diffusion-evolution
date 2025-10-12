@@ -1,6 +1,6 @@
+base: base.yaml
+
 name: max_clique_experiment
-seed: 42
-num_runs: 1
 
 problem:
   name: maxclique
@@ -15,7 +15,3 @@ optimizer:
     num_steps: 100
     sigma_m: 0.0
     power: 3.0
-
-callbacks:
-  - CSVLogger
-  - PlottingCallback

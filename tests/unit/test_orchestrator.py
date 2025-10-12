@@ -1,8 +1,31 @@
 import unittest
 import os
 import yaml
+from collections.abc import Mapping
 from diffevo.config import ExperimentConfig
 from diffevo.orchestrator import Orchestrator
+
+def deep_merge(d1, d2):
+    """Recursively merges d2 into d1."""
+    for k, v in d2.items():
+        if k in d1 and isinstance(d1[k], Mapping) and isinstance(v, Mapping):
+            d1[k] = deep_merge(d1[k], v)
+        else:
+            d1[k] = v
+    return d1
+
+def load_config_for_test(config_path):
+    """Loads a YAML configuration for testing, handling base configurations."""
+    with open(config_path, 'r') as f:
+        config_data = yaml.safe_load(f)
+
+    if 'base' in config_data:
+        base_path = os.path.join(os.path.dirname(config_path), config_data['base'])
+        base_config = load_config_for_test(base_path)
+        del config_data['base']
+        return deep_merge(base_config, config_data)
+
+    return config_data
 
 class TestOrchestrator(unittest.TestCase):
 
@@ -13,8 +36,7 @@ class TestOrchestrator(unittest.TestCase):
         config_path = "configs/smoketest.yaml"
         output_dir = "results/test_run"
 
-        with open(config_path, 'r') as f:
-            config_data = yaml.safe_load(f)
+        config_data = load_config_for_test(config_path)
 
         config = ExperimentConfig(**config_data)
 

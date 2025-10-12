@@ -2,7 +2,7 @@
 
 This repository contains the official implementation of the ICLR 2025 paper, "[Diffusion Models are Evolutionary Algorithms](https://openreview.net/forum?id=xVefsBbG2O)". This work analytically proves that diffusion models can be interpreted as a form of evolutionary algorithm. This equivalence allows us to leverage advancements in diffusion models for evolutionary tasks, including accelerated sampling and latent space exploration.
 
-The core idea of the Diffusion Evolution framework is to treat the reverse diffusion process as an evolutionary algorithm. A population of samples estimates the noise that was added to them (or their noise-free states) based on the fitness of their neighbors. The population then "evolves" by taking a denoising step.
+The core idea of the Diffusion Evolution framework is to treat the reverse diffusion process as an evolutionary algorithm. A population of samples estimates the noise that was added to them (or their noise-free states) based on savory of their neighbors. The population then "evolves" by taking a denoising step.
 
 ## Project Structure
 
@@ -18,25 +18,29 @@ This project is organized with a focus on academic rigor, clarity, and reproduci
 
 ## Installation
 
-Getting started is as simple as cloning the repository. The project includes an automated setup script that handles the creation of a virtual environment and the installation of all necessary dependencies.
+Getting started is as simple as cloning the repository and running the initialization script. This will handle the creation of a virtual environment and the installation of all necessary dependencies.
 
 ```bash
 # Clone the repository
 git clone https://github.com/Zhangyanbo/diffusion-evolution
 cd diffusion-evolution
 
-# Run the main script
-python run.py --help
+# Run the initialization script
+python init.py
 ```
 
-The first time you run `run.py`, it will automatically create a local Python environment in a `.venv` directory, install all dependencies, and then execute the script. Subsequent runs will use this local environment, so you don't need to perform any manual setup or activation.
+The `init.py` script will create a local Python environment in a `.venv` directory and install all dependencies. If you run it again, it will prompt you to reset the environment.
 
 ## Quick Start
 
 To see the script in action, you can run a quick "smoketest" to verify that everything is working correctly.
 
 ```bash
-python run.py configs/smoketest.yaml
+# Make sure to activate the virtual environment first
+source .venv/bin/activate
+
+# Run the smoketest
+python run.py configs/smoketest.yaml --smoketest
 ```
 
 This will run a minimal configuration and save the results to a timestamped directory in `results/`.
@@ -50,6 +54,16 @@ python run.py <path_to_config>.yaml
 ```
 
 We provide several example configurations in the `configs/` directory.
+
+## Generating a Report
+
+To run a sequence of experiments and generate a report, you can use the `report.py` script.
+
+```bash
+python report.py
+```
+
+This will run a predefined sequence of experiments (currently, just the smoketest) and will eventually generate a report of the results.
 
 ## Graph Evolution Framework
 

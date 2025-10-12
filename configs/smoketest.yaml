@@ -1,3 +1,5 @@
+base: base.yaml
+
 name: smoketest
 
 optimizer:
@@ -10,10 +12,3 @@ problem:
   name: rosenbrock
   params:
     dim: 2
-
-seed: 42
-num_runs: 1
-callbacks:
-  - CSVLogger
-  - ConsoleLogger
-  - PlottingCallback

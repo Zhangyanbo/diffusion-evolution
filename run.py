@@ -1,68 +1,74 @@
-import os
-import sys
-import subprocess
 import argparse
 import logging
-
-# --- Virtual Environment Bootstrapping ---
-
-# Get the directory where run.py is located and project root
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-VENV_DIR = os.path.join(SCRIPT_DIR, ".venv")
-
-def in_virtual_environment():
-    """Returns True if the script is running in the project's virtual environment."""
-    return sys.prefix == VENV_DIR
-
-def bootstrap():
-    """Creates a virtual environment, installs dependencies, and re-launches the script."""
-    print("First-time setup: Creating a virtual environment and installing dependencies. Please wait...")
-    try:
-        if not os.path.exists(VENV_DIR):
-            subprocess.run([sys.executable, "-m", "venv", VENV_DIR], check=True, cwd=SCRIPT_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-        venv_python = os.path.join(VENV_DIR, "bin", "python") if sys.platform != "win32" else os.path.join(VENV_DIR, "Scripts", "python.exe")
-
-        # Install dependencies, capturing output for error reporting
-        subprocess.run([venv_python, "-m", "pip", "install", "-r", "requirements-dev.txt"], check=True, cwd=SCRIPT_DIR, capture_output=True)
-        subprocess.run([venv_python, "-m", "pip", "install", "-e", "."], check=True, cwd=SCRIPT_DIR, capture_output=True)
-
-    except subprocess.CalledProcessError as e:
-        print("\n--- ERROR: Failed to set up the environment ---", file=sys.stderr)
-        print(f"--- Command '{' '.join(e.cmd)}' returned non-zero exit status {e.returncode}. ---", file=sys.stderr)
-        if e.stdout:
-            print("\n--- STDOUT ---", file=sys.stderr)
-            print(e.stdout.decode(), file=sys.stderr)
-        if e.stderr:
-            print("\n--- STDERR ---", file=sys.stderr)
-            print(e.stderr.decode(), file=sys.stderr)
-        sys.exit(1)
-
-    print("Setup complete. Running the script...")
-    os.execv(venv_python, [venv_python, __file__] + sys.argv[1:])
-
-if not in_virtual_environment():
-    bootstrap()
+import sys
+import os
+import yaml
+from collections.abc import Mapping
 
 # --- Main Application Logic ---
 
+# Add the project root to the Python path
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
+def deep_merge(d1, d2):
+    """Recursively merges d2 into d1."""
+    for k, v in d2.items():
+        if k in d1 and isinstance(d1[k], Mapping) and isinstance(v, Mapping):
+            d1[k] = deep_merge(d1[k], v)
+        else:
+            d1[k] = v
+    return d1
+
+def load_config(config_path):
+    """Loads a YAML configuration, handling base configurations."""
+    with open(config_path, 'r') as f:
+        config_data = yaml.safe_load(f)
+
+    if 'base' in config_data:
+        base_path = os.path.join(os.path.dirname(config_path), config_data['base'])
+        base_config = load_config(base_path)
+        del config_data['base']
+        return deep_merge(base_config, config_data)
+
+    return config_data
 
 def main():
     """Main function to run the evaluation script from a config file."""
-    import yaml
     from diffevo.config import ExperimentConfig
     from diffevo.orchestrator import Orchestrator
     parser = argparse.ArgumentParser(description='Run a Diffusion Evolution experiment from a configuration file.')
     parser.add_argument('config_path', type=str, help='Path to the YAML configuration file for the experiment.')
     parser.add_argument('--output_dir', type=str, default='results', help='The base directory to save experiment results.')
+    parser.add_argument('--smoketest', action='store_true', help='Run in smoketest mode, overriding with smoketest.yaml.')
     args = parser.parse_args()
 
-    logging.info(f"Loading configuration from: {args.config_path}")
+    config_path = args.config_path
+    if args.smoketest:
+        config_path = 'configs/smoketest.yaml'
+
+    logging.info(f"Loading configuration from: {config_path}")
 
     try:
-        with open(args.config_path, 'r') as f:
-            config_data = yaml.safe_load(f)
+        config_data = load_config(config_path)
+
+        if args.smoketest:
+            smoketest_overrides = {
+                'optimizer': {
+                    'params': {
+                        'num_steps': 1,
+                        'pop_size': 10
+                    }
+                },
+                'problem': {
+                    'params': {
+                        'dim': 2
+                    }
+                }
+            }
+            config_data = deep_merge(config_data, smoketest_overrides)
+            config_data['name'] = f"smoketest_{config_data.get('name', 'experiment')}"
 
         config = ExperimentConfig(**config_data)
 
@@ -74,7 +80,7 @@ def main():
         logging.info("Experiment run completed successfully.")
 
     except FileNotFoundError:
-        logging.error(f"Configuration file not found at: {args.config_path}")
+        logging.error(f"Configuration file not found at: {config_path}")
     except Exception as e:
         logging.error(f"An error occurred: {e}", exc_info=True)
 
