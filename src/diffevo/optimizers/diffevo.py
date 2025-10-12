@@ -7,7 +7,7 @@ from ..generators import BayesianGenerator
 class DiffEvo:
     def __init__(self, num_params, popsize, num_step=100, noise=1.0, scaling=1.0,
                  fitness_mapping=None, scheduler=None, generator_class=BayesianGenerator,
-                 generator_config={}):
+                 generator_config={}, lower_bound=-1.0, upper_bound=1.0):
 
         self.num_params = num_params
         self.popsize = popsize
@@ -16,6 +16,8 @@ class DiffEvo:
         self.noise = noise
         self.generator_class = generator_class
         self.generator_config = generator_config
+        self.lower_bound = lower_bound
+        self.upper_bound = upper_bound
 
         self.fitness_mapping = fitness_mapping or Identity()
 
@@ -23,7 +25,8 @@ class DiffEvo:
         self.scheduler = scheduler or DDIMSchedulerCosine(num_step=self.num_step)
         self.alphas = [alpha for _, alpha in self.scheduler]
 
-        self.population = torch.randn(self.popsize, self.num_params)
+        # Initialize population within the given bounds
+        self.population = torch.rand(self.popsize, self.num_params) * (self.upper_bound - self.lower_bound) + self.lower_bound
         self.step_idx = 0
 
     def ask(self):

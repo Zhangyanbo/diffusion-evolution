@@ -3,7 +3,7 @@ base: base.yaml
 name: max_clique_experiment
 
 problem:
-  name: maxclique
+  name: Maxclique
   params:
     dim: 25
     num_nodes: 5

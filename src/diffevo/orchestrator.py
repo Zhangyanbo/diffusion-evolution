@@ -27,7 +27,7 @@ class Orchestrator:
     def _init_problem(self):
         """Dynamically imports and instantiates the problem."""
         problem_module = importlib.import_module("diffevo.problems")
-        problem_class = getattr(problem_module, self.config.problem.name.capitalize())
+        problem_class = getattr(problem_module, self.config.problem.name)
         return problem_class(**self.config.problem.params)
 
     def _init_optimizer(self):
@@ -60,10 +60,13 @@ class Orchestrator:
         if 'callbacks' in sig.parameters:
             params['callbacks'] = self.callbacks
 
+        # Pass problem domain and dimension to the optimizer
         return optimizer_class(
             num_params=self.problem.dim,
             popsize=pop_size,
             num_step=num_steps,
+            lower_bound=self.problem.lower_bound,
+            upper_bound=self.problem.upper_bound,
             **params
         )
 

@@ -9,6 +9,6 @@ optimizer:
     pop_size: 10
 
 problem:
-  name: rosenbrock
+  name: Rosenbrock
   params:
     dim: 2

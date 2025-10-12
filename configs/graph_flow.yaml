@@ -3,11 +3,10 @@ base: base.yaml
 name: graph_flow_experiment
 
 problem:
-  name: graphflow
+  name: Graphflow
   params:
     dim: 25
     num_nodes: 5
-    num_edges: 5
 
 optimizer:
   name: GraphDiffEvo
