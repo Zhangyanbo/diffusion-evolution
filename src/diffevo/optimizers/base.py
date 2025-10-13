@@ -40,3 +40,5 @@ class Optimizer(ABC):
 
             for callback in orchestrator.callbacks:
                 callback.on_step_end(orchestrator, step_data)
+
+        return population

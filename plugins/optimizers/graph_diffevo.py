@@ -11,6 +11,8 @@ class GraphDiffEvo(Optimizer):
         self,
         num_params: int,
         popsize: int,
+        lower_bound: float,
+        upper_bound: float,
         T: int = 100,
         sigma_m: float = 0.0,
         power: float = 3.0,
@@ -19,6 +21,8 @@ class GraphDiffEvo(Optimizer):
     ):
         self.popsize = popsize
         self.num_params = num_params
+        self.lower_bound = lower_bound
+        self.upper_bound = upper_bound
         self.T = T
         self.sigma_m = sigma_m
         self.power = power
@@ -38,7 +42,7 @@ class GraphDiffEvo(Optimizer):
             alpha_tm1 = get_alpha(t - 1, self.T)
             sqrt_alpha_t = math.sqrt(alpha_t)
             one_m_alpha_t = 1 - alpha_t
-            var = one_m_alpha_t
+            var = one_m_alpha_t + 1e-9  # Add epsilon for numerical stability
 
             fitness = problem.evaluate(x)
 
@@ -69,11 +73,12 @@ class GraphDiffEvo(Optimizer):
 
             sigma_t = self.sigma_m * math.sqrt((1 - alpha_tm1) / (1 - alpha_t)) * math.sqrt((1 - alpha_t) / alpha_tm1)
             sqrt_oma_t = math.sqrt(one_m_alpha_t)
-            epsilon_hat = (x - sqrt_alpha_t * hat_x0) / sqrt_oma_t
+            epsilon_hat = (x - sqrt_alpha_t * hat_x0) / (sqrt_oma_t + 1e-9)
             sqrt_alpha_tm1 = math.sqrt(alpha_tm1)
             term1 = sqrt_alpha_tm1 * hat_x0
             term2 = math.sqrt(max(1 - alpha_tm1 - sigma_t ** 2, 0.0)) * epsilon_hat
             term3 = sigma_t * torch.randn_like(x)
             x = term1 + term2 + term3
+            x = torch.clamp(x, self.lower_bound, self.upper_bound)
 
         return x

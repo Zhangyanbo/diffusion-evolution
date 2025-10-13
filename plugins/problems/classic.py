@@ -3,6 +3,15 @@ import torch
 
 from diffevo.problems.base import Problem
 from diffevo.problems.helpers import energy_wrapper, fitness_target, distance_scale, max_distances
+from diffevo.problems.utils import two_peak_density
+
+class TwoPeakDensity(Problem):
+    def __init__(self, dim: int = 2):
+        assert dim == 2, "TwoPeakDensity is only defined for 2 dimensions."
+        super().__init__(name="TwoPeakDensity", dim=dim, lower_bound=-2.0, upper_bound=2.0)
+
+    def _create_objective(self):
+        return two_peak_density
 
 
 class Rosenbrock(Problem):

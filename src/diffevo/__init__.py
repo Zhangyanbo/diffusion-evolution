@@ -10,7 +10,12 @@ def run(config: ExperimentConfig, output_dir: str = "results"):
     Args:
         config (ExperimentConfig): The experiment configuration object.
         output_dir (str): The base directory to save experiment results.
+
+    Returns:
+        A tuple containing:
+        - output_dir (str): The path to the directory where results were saved.
+        - final_populations (list): A list of the final population from each run.
     """
     orchestrator = Orchestrator(config=config, output_dir=output_dir)
-    orchestrator.run()
-    return orchestrator.output_dir # Return the path to the results
+    output_dir, final_populations = orchestrator.run()
+    return output_dir, final_populations

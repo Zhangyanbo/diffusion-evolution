@@ -45,8 +45,8 @@ class Orchestrator:
         self.callback_registry = _load_plugins("plugins/callbacks", Callback)
 
         self.problem = self._init_problem()
-        self.optimizer = self._init_optimizer()
         self.callbacks = self._init_callbacks()
+        self.optimizer = self._init_optimizer()
         self.run_id = 0
 
     def _init_problem(self):
@@ -116,9 +116,13 @@ class Orchestrator:
 
         self._save_artifacts()
 
+        final_populations = []
         for i in range(self.config.num_runs):
             self.run_id = i
-            self._run_single()
+            final_population = self._run_single()
+            final_populations.append(final_population)
+
+        return self.output_dir, final_populations
 
     def _run_single(self):
         """Executes a single run of the experiment."""
@@ -131,7 +135,9 @@ class Orchestrator:
             callback.on_experiment_start(self)
 
         # All optimizers now have an `optimize` method
-        self.optimizer.optimize(self.problem, self)
+        final_population = self.optimizer.optimize(self.problem, self)
 
         for callback in self.callbacks:
             callback.on_experiment_end(self)
+
+        return final_population
