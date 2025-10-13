@@ -1,18 +1,36 @@
 from .base import Problem
 import torch
+import torch.nn.functional as F
+
+
+def get_target_image(image_name: str, dim_sqrt: int = 28):
+    """
+    Returns a target image tensor based on the name.
+    For simplicity, we are not loading real datasets like MNIST.
+    """
+    if image_name == "mnist_7":
+        # Create a dummy 28x28 image of a 7
+        target = torch.zeros(dim_sqrt, dim_sqrt)
+        target[2:4, 5:20] = 1.0  # top bar
+        target[2:20, 18:20] = 1.0  # right bar
+        return target.flatten()
+    else:
+        # Default to random
+        return torch.rand(dim_sqrt**2)
 
 
 class Image(Problem):
-    def __init__(self, dim: int = 784, target_image: str = "mnist_7"):
-        self.target_image = target_image
-        # The solution is an image, flattened to a 1D vector.
-        # The dimension is the number of pixels in the image.
-        super().__init__(name="image", dim=dim, lower_bound=0.0, upper_bound=1.0)
+    def __init__(self, dim_sqrt: int = 28, target_image_name: str = "mnist_7"):
+        self.dim_sqrt = dim_sqrt
+        self.dim = dim_sqrt ** 2
+        self.target_image = get_target_image(target_image_name, self.dim_sqrt)
 
-    def _create_objective(self):
-        def compute_fitness(pop):
-            # In a real image problem, this would involve comparing each generated
-            # image in the population to a target image and returning a similarity
-            # score. For this placeholder, we'll just return a random fitness.
-            return torch.rand(pop.shape[0])
-        return compute_fitness
+        super().__init__(lower_bound=torch.zeros(self.dim), upper_bound=torch.ones(self.dim))
+
+    def evaluate(self, pop: torch.Tensor) -> torch.Tensor:
+        # We want to minimize the MSE, but optimizers maximize fitness.
+        # So, fitness is the negative of the MSE.
+        # The target_image needs to be expanded to match the population size for mse_loss.
+        target_expanded = self.target_image.unsqueeze(0).expand_as(pop)
+        mse_per_individual = F.mse_loss(pop, target_expanded, reduction='none').mean(dim=1)
+        return -mse_per_individual

@@ -1,54 +1,40 @@
-import networkx as nx
 import torch
+import networkx as nx
+import numpy as np
 
 from .base import Problem
 
 
 class Maxclique(Problem):
-    def __init__(self, dim: int = 25, num_nodes: int = 5):
-        if dim != num_nodes ** 2:
-            raise ValueError("dim must be equal to num_nodes ** 2")
-        self.num_nodes = num_nodes
-        # Solutions are adjacency matrices, values are in [0, 1]
-        super().__init__(name="maxclique", dim=dim, lower_bound=0.0, upper_bound=1.0)
+    def __init__(self, n_nodes: int = 10):
+        self.n_nodes = n_nodes
+        dim = n_nodes * n_nodes
+        super().__init__(lower_bound=torch.zeros(dim), upper_bound=torch.ones(dim))
 
-    def _create_objective(self):
-        def compute_fitness(pop):
-            fitnesses = []
-            for individual in pop:
-                adj_matrix = individual.view(self.num_nodes, self.num_nodes)
-                # Binarize the matrix to get a clear adjacency definition
-                adj_matrix = (adj_matrix > 0.5).float()
-                # Symmetrize the matrix
-                adj_matrix = torch.max(adj_matrix, adj_matrix.t())
+    def evaluate(self, pop: torch.Tensor) -> torch.Tensor:
+        pop_size = pop.shape[0]
+        adj_matrices = (pop.view(pop_size, self.n_nodes, self.n_nodes) > 0.5).int()
 
-                # Convert to networkx graph to find the max clique
-                G = nx.from_numpy_array(adj_matrix.numpy())
-                max_clique_size = len(max(nx.find_cliques(G), key=len, default=[]))
-                fitnesses.append(float(max_clique_size))
-            return torch.tensor(fitnesses)
-        return compute_fitness
+        fitness_values = []
+        for i in range(pop_size):
+            # Symmetrize the matrix to represent an undirected graph
+            adj_matrix = adj_matrices[i].numpy()
+            adj_matrix = np.maximum(adj_matrix, adj_matrix.T)
+            G = nx.from_numpy_array(adj_matrix)
+            max_clique = nx.max_weight_clique(G, weight=None)
+            fitness_values.append(len(max_clique))
+
+        return torch.tensor(fitness_values, dtype=torch.float32)
+
 
 class Graphflow(Problem):
-    def __init__(self, dim: int = 9, num_nodes: int = 3):
-        if dim != num_nodes ** 2:
-            raise ValueError("dim must be equal to num_nodes ** 2")
+    def __init__(self, num_nodes: int = 3):
         self.num_nodes = num_nodes
-        # Solutions are adjacency matrices with weights. Let's bound them for stability.
-        super().__init__(name="graphflow", dim=dim, lower_bound=-1.0, upper_bound=1.0)
+        self.dim = num_nodes ** 2
+        super().__init__(lower_bound=-torch.ones(self.dim) * 5, upper_bound=torch.ones(self.dim) * 5)
 
-    def _create_objective(self):
-        def compute_fitness(pop):
-            # Reshape the flattened adjacency matrix back to a 3D tensor (pop_size, num_nodes, num_nodes)
-            adj_matrices = pop.view(pop.shape[0], self.num_nodes, self.num_nodes)
-
-            # Apply ReLU to ensure edge weights are non-negative, representing capacities
-            cap = torch.relu(adj_matrices)
-
-            # Fitness is the "flow" from node 0 to node 2
-            direct_path_flow = cap[:, 0, 2]
-            indirect_path_flow = torch.min(cap[:, 0, 1], cap[:, 1, 2])
-
-            fitness = direct_path_flow + indirect_path_flow
-            return fitness
-        return compute_fitness
+    def evaluate(self, pop: torch.Tensor) -> torch.Tensor:
+        pop_size = pop.shape[0]
+        cap = torch.relu(pop.view(pop_size, self.num_nodes, self.num_nodes))  # Positive weights
+        fitness = cap[:, 0, 2] + torch.min(cap[:, 0, 1], cap[:, 1, 2])
+        return fitness

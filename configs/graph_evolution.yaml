@@ -1,0 +1,20 @@
+# Configuration for the graph evolution experiment
+
+problem:
+  name: Graphflow
+  params:
+    num_nodes: 3
+
+optimizer:
+  name: GraphDiffEvo
+  params:
+    pop_size: 512
+    dim: 9
+    T: 100
+    sigma_m: 0.0
+    power: 3.0
+
+callbacks:
+  - name: CSVLogger
+
+n_runs: 1

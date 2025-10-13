@@ -1,18 +1,52 @@
 from .base import Problem
 import torch
+import gymnasium as gym
+import torch.nn as nn
 
+class CartPolePolicy(nn.Module):
+    def __init__(self, obs_space_dims, action_space_dims):
+        super().__init__()
+        self.linear = nn.Linear(obs_space_dims, action_space_dims)
+
+    def forward(self, x):
+        return self.linear(x)
 
 class RL(Problem):
-    def __init__(self, dim: int = 2, env_name: str = "CartPole-v1"):
+    def __init__(self, env_name: str = "CartPole-v1"):
         self.env_name = env_name
-        # The solution is a policy, which is a neural network.
-        # The dimension is the number of parameters in the network.
-        super().__init__(name="rl", dim=dim, lower_bound=-1.0, upper_bound=1.0)
+        self.env = gym.make(env_name)
+        obs_space_dims = self.env.observation_space.shape[0]
+        action_space_dims = self.env.action_space.n
 
-    def _create_objective(self):
-        def compute_fitness(pop):
-            # In a real RL problem, this would involve running a simulation
-            # for each policy in the population and returning the total reward.
-            # For this placeholder, we'll just return a random fitness.
-            return torch.rand(pop.shape[0])
-        return compute_fitness
+        # The dimension is the number of parameters in the policy network
+        self.policy = CartPolePolicy(obs_space_dims, action_space_dims)
+        dim = sum(p.numel() for p in self.policy.parameters())
+
+        super().__init__(lower_bound=-torch.ones(dim) * 2, upper_bound=torch.ones(dim) * 2)
+
+    def evaluate(self, pop: torch.Tensor) -> torch.Tensor:
+        fitness_values = []
+        for individual in pop:
+            # Load the individual's parameters into the policy network
+            with torch.no_grad():
+                start_idx = 0
+                for param in self.policy.parameters():
+                    param_len = param.numel()
+                    param.copy_(individual[start_idx:start_idx+param_len].view_as(param))
+                    start_idx += param_len
+
+            # Run an episode and get the total reward
+            observation, info = self.env.reset()
+            terminated = False
+            total_reward = 0
+            while not terminated:
+                action = self.policy(torch.tensor(observation, dtype=torch.float32)).argmax().item()
+                observation, reward, terminated, truncated, info = self.env.step(action)
+                total_reward += reward
+            fitness_values.append(total_reward)
+
+        return torch.tensor(fitness_values, dtype=torch.float32)
+
+    def __del__(self):
+        if hasattr(self, 'env'):
+            self.env.close()

@@ -1,37 +1,55 @@
-import torch
 import math
 
+import torch
+
+from ..callbacks import Callback
+from typing import List
+
+
+def get_alpha(t, T):
+    return (math.cos(math.pi * t / (2.0 * T))) ** 2
+
+
 class GraphDiffEvo:
-    def __init__(self, num_params: int, popsize: int = 512, num_steps: int = 100, sigma_m: float = 0.0, power: float = 3.0, callbacks: list = [], **kwargs):
-        self.dim = num_params
-        self.popsize = popsize
-        self.num_steps = num_steps
+    def __init__(
+        self,
+        pop_size: int,
+        dim: int,
+        T: int = 100,
+        sigma_m: float = 0.0,
+        power: float = 3.0,
+        callbacks: List[Callback] = None,
+        **kwargs
+    ):
+        self.pop_size = pop_size
+        self.dim = dim
+        self.T = T
         self.sigma_m = sigma_m
         self.power = power
-        self.callbacks = callbacks
+        self.callbacks = callbacks if callbacks is not None else []
 
-    def get_alpha(self, t):
-        """Cosine alpha schedule (decreasing noise level)."""
-        return (math.cos(math.pi * t / (2.0 * self.num_steps))) ** 2
+    def optimize(self, orchestrator):
+        x = torch.randn(self.pop_size, self.dim)
 
-    def optimize(self, problem, orchestrator):
-        # Initialize population with noise
-        x = torch.randn(self.popsize, self.dim)
-
-        # Evolution loop (inverse diffusion)
-        for i, t in enumerate(range(self.num_steps, 1, -1)):
-            alpha_t = self.get_alpha(t)
-            alpha_tm1 = self.get_alpha(t - 1)
+        for t in range(self.T, 1, -1):
+            alpha_t = get_alpha(t, self.T)
+            alpha_tm1 = get_alpha(t - 1, self.T)
             sqrt_alpha_t = math.sqrt(alpha_t)
-            sqrt_alpha_tm1 = math.sqrt(alpha_tm1)
             one_m_alpha_t = 1 - alpha_t
-            sqrt_oma_t = math.sqrt(one_m_alpha_t)
             var = one_m_alpha_t
 
-            fitness = problem.evaluate(x)
-            Q = torch.pow(fitness.clamp(min=0.0), self.power)  # Mapped fitness (non-negative)
+            fitness = orchestrator.problem.evaluate(x)
 
-            # Estimate hat_x0 (bayesian weighted average)
+            for callback in self.callbacks:
+                callback.on_step_end(
+                    generation=self.T - t,
+                    population=x,
+                    fitness_values=fitness,
+                    best_fitness=torch.max(fitness).item(),
+                )
+
+            Q = torch.pow(fitness.clamp(min=0.0), self.power)
+
             diffs = x.unsqueeze(1) - sqrt_alpha_t * x.unsqueeze(0)
             dist_sq = torch.sum(diffs ** 2, dim=-1)
             log_gauss = -dist_sq / (2 * var) - (self.dim / 2) * math.log(2 * math.pi * var)
@@ -44,22 +62,13 @@ class GraphDiffEvo:
             hat_x0[mask] = sum_weighted_x[mask] / Z[mask].unsqueeze(1)
             hat_x0[~mask] = x[~mask]
 
-            # DDIM update step
             sigma_t = self.sigma_m * math.sqrt((1 - alpha_tm1) / (1 - alpha_t)) * math.sqrt((1 - alpha_t) / alpha_tm1)
+            sqrt_oma_t = math.sqrt(one_m_alpha_t)
             epsilon_hat = (x - sqrt_alpha_t * hat_x0) / sqrt_oma_t
+            sqrt_alpha_tm1 = math.sqrt(alpha_tm1)
             term1 = sqrt_alpha_tm1 * hat_x0
             term2 = math.sqrt(max(1 - alpha_tm1 - sigma_t ** 2, 0.0)) * epsilon_hat
             term3 = sigma_t * torch.randn_like(x)
             x = term1 + term2 + term3
 
-            step_data = {
-                'step': i,
-                'population': x,
-                'fitnesses': fitness,
-                'best_fitness': torch.max(fitness).item()
-            }
-            for callback in self.callbacks:
-                callback.on_step_end(orchestrator, step_data)
-
-        # Return the final population for the orchestrator to handle
         return x

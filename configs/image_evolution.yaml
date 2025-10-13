@@ -1,0 +1,18 @@
+# Configuration for the image evolution experiment
+
+problem:
+  name: Image
+  params:
+    dim_sqrt: 28
+    target_image_name: "mnist_7"
+
+optimizer:
+  name: DiffEvo
+  params:
+    pop_size: 64
+    max_iters: 100
+
+callbacks:
+  - name: CSVLogger
+
+n_runs: 1
