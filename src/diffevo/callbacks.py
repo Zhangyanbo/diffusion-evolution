@@ -27,7 +27,7 @@ class ConsoleLogger(Callback):
     """A simple callback to log progress to the console."""
     def on_experiment_start(self, orchestrator):
         print(f"--- Starting Experiment: {orchestrator.config.name} ---")
-        print(f"Problem: {orchestrator.problem.name}, Optimizer: {orchestrator.config.optimizer.name}")
+        print(f"Problem: {orchestrator.problem.name}, Optimizer: {orchestrator.config.optimizer.class_name}")
 
     def on_step_end(self, orchestrator, step_data):
         step = step_data['step']

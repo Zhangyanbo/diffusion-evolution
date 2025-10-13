@@ -1,35 +1,38 @@
 import math
-
 import torch
-
 from ..callbacks import Callback
 from typing import List
-
+from .base import Optimizer
 
 def get_alpha(t, T):
     return (math.cos(math.pi * t / (2.0 * T))) ** 2
 
-
-class GraphDiffEvo:
+class GraphDiffEvo(Optimizer):
     def __init__(
         self,
-        pop_size: int,
-        dim: int,
+        num_params: int,
+        popsize: int,
         T: int = 100,
         sigma_m: float = 0.0,
         power: float = 3.0,
         callbacks: List[Callback] = None,
         **kwargs
     ):
-        self.pop_size = pop_size
-        self.dim = dim
+        self.popsize = popsize
+        self.num_params = num_params
         self.T = T
         self.sigma_m = sigma_m
         self.power = power
         self.callbacks = callbacks if callbacks is not None else []
 
-    def optimize(self, orchestrator):
-        x = torch.randn(self.pop_size, self.dim)
+    def ask(self):
+        raise NotImplementedError
+
+    def tell(self, fitnesses):
+        raise NotImplementedError
+
+    def optimize(self, problem, orchestrator):
+        x = torch.randn(self.popsize, self.num_params)
 
         for t in range(self.T, 1, -1):
             alpha_t = get_alpha(t, self.T)
@@ -38,7 +41,7 @@ class GraphDiffEvo:
             one_m_alpha_t = 1 - alpha_t
             var = one_m_alpha_t
 
-            fitness = orchestrator.problem.evaluate(x)
+            fitness = problem.evaluate(x)
 
             for callback in self.callbacks:
                 callback.on_step_end(
@@ -52,7 +55,7 @@ class GraphDiffEvo:
 
             diffs = x.unsqueeze(1) - sqrt_alpha_t * x.unsqueeze(0)
             dist_sq = torch.sum(diffs ** 2, dim=-1)
-            log_gauss = -dist_sq / (2 * var) - (self.dim / 2) * math.log(2 * math.pi * var)
+            log_gauss = -dist_sq / (2 * var) - (self.num_params / 2) * math.log(2 * math.pi * var)
             gauss = torch.exp(log_gauss)
             weights = Q.unsqueeze(0) * gauss
             Z = torch.sum(weights, dim=1)

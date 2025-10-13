@@ -65,7 +65,43 @@ python report.py
 
 This will run a predefined sequence of experiments (currently, just the smoketest) and will eventually generate a report of the results.
 
-## Graph Evolution Framework
+## Graph-Based Optimizers
+
+This framework includes two distinct approaches to using graphs in Diffusion Evolution:
+
+1.  **`GraphDiffEvo`**: For problems *defined on* a graph.
+2.  **`GraphBasedDiffEvo`**: An optimizer where the population *is* a graph.
+
+### 1. `GraphDiffEvo`: Solving Problems on Graphs
+
+This is a specialized optimizer for graph-based optimization problems. The goal is to find a graph structure that maximizes a certain objective function.
+
+#### Running `GraphDiffEvo` Experiments
+
+We provide two example graph-based experiments:
+
+-   **Graph Flow**: This experiment attempts to evolve a graph that maximizes the "flow" of capacity from a source node to a sink node. To run it:
+    ```bash
+    python run.py configs/graph_flow.yaml
+    ```
+
+-   **Max Clique**: This experiment attempts to find the largest clique (a fully connected subgraph) in a graph. To run it:
+    ```bash
+    python run.py configs/max_clique.yaml
+    ```
+
+### 2. `GraphBasedDiffEvo`: Structuring the Population as a Graph
+
+This optimizer introduces a novel approach where the population of candidate solutions is itself structured as a sparse graph. The evolutionary updates (diffusion) only occur between connected nodes (neighbors), rather than across the entire population. This can improve efficiency and exploration for large populations.
+
+#### Running `GraphBasedDiffEvo` Experiments
+
+To run an experiment with this optimizer, you can use the example configuration:
+```bash
+python run.py configs/graph_based_evolution.yaml
+```
+
+This will run the Rosenbrock benchmark problem, but the `GraphBasedDiffEvo` optimizer will use a k-Nearest Neighbors graph to structure its internal population.
 
 This repository includes a specialized framework for graph-based optimization problems using Diffusion Evolution. This framework is designed to be extensible, allowing researchers to easily define new graph problems and apply the `GraphDiffEvo` optimizer to them.
 

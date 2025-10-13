@@ -1,0 +1,16 @@
+base: base.yaml
+
+name: graph_based_evolution_smoketest
+
+optimizer:
+  module: diffevo.optimizers.graph_based_diffevo
+  class_name: GraphBasedDiffEvo
+  params:
+    num_step: 100
+    popsize: 50
+    k: 5
+
+problem:
+  name: Rosenbrock
+  params:
+    dim: 2

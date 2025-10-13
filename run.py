@@ -57,8 +57,8 @@ def main():
             smoketest_overrides = {
                 'optimizer': {
                     'params': {
-                        'num_steps': 1,
-                        'pop_size': 10
+                        'num_step': 1,
+                        'popsize': 10
                     }
                 },
                 'problem': {

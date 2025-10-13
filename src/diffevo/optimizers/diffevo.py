@@ -3,8 +3,9 @@ import torch
 from ..schedulers import DDIMScheduler, DDIMSchedulerCosine
 from ..fitness_mappings import Identity
 from ..generators import BayesianGenerator
+from .base import Optimizer
 
-class DiffEvo:
+class DiffEvo(Optimizer):
     def __init__(self, num_params, popsize, num_step=100, noise=1.0, scaling=1.0,
                  fitness_mapping=None, scheduler=None, generator_class=BayesianGenerator,
                  generator_config={}, lower_bound=-1.0, upper_bound=1.0):
