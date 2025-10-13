@@ -119,22 +119,11 @@ def main():
     plt.xlabel("Number of total steps")
     plt.ylabel("Average fitness (top 64 elites)")
     plt.title(r"(b) compare performance")
+
     # Demostrate different alphas
-    plt.subplot(1, 2, 1)
-    T = 100
-    t = torch.linspace(0, T, T)
-    alpha_linear = 1 - t / T
-    alpha_cosine = torch.cos(t * np.pi / T) / 2 + 0.5
-    beta0 = 0.0003
-    gamma = 0.069
-    alpha_ddpm = torch.exp(-beta0 * t - gamma * (t**2) / T)
-    plt.plot(t, alpha_linear, label="Linear", color=colors[0])
-    plt.plot(t, alpha_cosine, label="Cosine", color=colors[1])
-    plt.plot(t, alpha_ddpm, label="DDPM", color=colors[2])
-    plt.legend()
-    plt.xlabel("$t$")
-    plt.ylabel("$\\alpha$")
-    plt.title(r"(a) $\alpha$ schedule")
+    from diffevo.plotting import plot_alpha_schedules
+    ax = plt.subplot(1, 2, 1)
+    plot_alpha_schedules(ax)
 
     plt.tight_layout()
     # Save and show plot

@@ -1,8 +1,8 @@
-from two_peaks.experiment import plot_diffusion as plot_diffusion_two_peaks
+from .experiment import plot_diffusion as plot_diffusion_two_peaks
 import torch
 import matplotlib.pyplot as plt
 from diffevo import BayesianGenerator, DDIMScheduler
-from two_peaks.experiment import two_peak_density
+from .experiment import two_peak_density
 from tqdm import tqdm
 import numpy as np
 

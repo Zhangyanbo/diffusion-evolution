@@ -6,7 +6,7 @@ import torch
 import matplotlib.pyplot as plt
 import numpy as np
 import os
-from statistic import point_entropy, avg_group, std_group
+from diffevo.utils import point_entropy, avg_group, std_group
 
 import matplotlib
 
