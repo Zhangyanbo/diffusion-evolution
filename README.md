@@ -6,14 +6,14 @@ The core idea of the Diffusion Evolution framework is to treat the reverse diffu
 
 ## Project Structure
 
-This project is organized with a focus on academic rigor, clarity, and reproducibility. The core library is located in `src/diffevo`, with a modular structure that separates concerns:
+This project is organized with a focus on academic rigor, clarity, and reproducibility. The core library is located in `src/diffevo`, with a modular structure that separates concerns. The project now uses a plugin-based architecture for problems, optimizers, and callbacks.
 
-- `src/diffevo/optimizers`: Core evolutionary optimization algorithms.
-- `src/diffevo/generators`: Population generation and update strategies.
-- `src/diffevo/schedulers`: Denoising schedulers.
-- `src/diffevo/evaluation`: Tools for running experiments and generating reports.
-- `src/diffevo/benchmarks.py`: A collection of benchmark functions for evaluation.
-- `experiments/`: Home for defining and running experiment suites.
+- `src/diffevo`: The core library, containing the `Orchestrator` and base classes for problems, optimizers, and callbacks.
+- `plugins/`: Home for problems, optimizers, and callbacks.
+  - `plugins/problems/`: Problem definitions.
+  - `plugins/optimizers/`: Optimizer implementations.
+  - `plugins/callbacks/`: Callback implementations.
+- `configs/`: YAML configuration files for experiments.
 - `tests/`: Unit tests for the core library.
 
 ## Installation
@@ -119,34 +119,29 @@ We provide two example graph-based experiments:
     python run.py configs/max_clique.yaml
     ```
 
-### Creating a New Graph Problem
+### Creating a New Plugin
 
-To define a new graph-based problem, you need to:
+To create a new plugin, you need to:
 
-1.  **Create a New Problem Class**: In `src/diffevo/problems.py`, create a new class that inherits from `Problem`.
-2.  **Implement `__init__`**: The constructor should call the parent constructor with the problem's name and dimension (`num_nodes ** 2`).
-3.  **Implement `_create_objective`**: This method should return a fitness function. The fitness function will receive a population of individuals (each a flattened adjacency matrix) and must return a tensor of corresponding fitness scores.
+1.  **Create a New Python File**: Create a new Python file in the appropriate plugin directory (`plugins/problems`, `plugins/optimizers`, or `plugins/callbacks`).
+2.  **Create a New Class**: In the new file, create a new class that inherits from the appropriate base class (`Problem`, `Optimizer`, or `Callback`).
+3.  **Implement the Required Methods**: Implement the required methods for the base class. For example, a `Problem` plugin needs to implement `evaluate`.
+4.  **Update Your Configuration File**: In your YAML configuration file, update the `problem.name`, `optimizer.class_name`, or `callbacks` list to match the name of your new class.
 
-Here is a simple template:
+Here is a simple template for a new problem plugin:
 
 ```python
-# In src/diffevo/problems.py
-class MyGraphProblem(Problem):
-    def __init__(self, dim, num_nodes):
-        self.num_nodes = num_nodes
-        super().__init__("mygraphproblem", dim)
+# In plugins/problems/my_problem.py
+from diffevo.problems.base import Problem
+import torch
 
-    def _create_objective(self):
-        def compute_fitness(pop):
-            # Your fitness logic here
-            # - Reshape individuals to adjacency matrices
-            # - Calculate fitness for each matrix in the population
-            # - Return a tensor of fitness scores
-            pass
-        return compute_fitness
+class MyProblem(Problem):
+    def __init__(self, dim):
+        super().__init__(dim=dim)
+
+    def evaluate(self, x):
+        return torch.sum(x ** 2, dim=-1)
 ```
-
-4.  **Create a Configuration File**: Create a new YAML file in the `configs/` directory. Copy an existing configuration (like `configs/graph_flow.yaml`) and update the `problem.name` to match your new class (in lowercase).
 
 ## Citing Our Work
 

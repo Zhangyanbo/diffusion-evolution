@@ -2,7 +2,7 @@ import torch
 import networkx as nx
 import numpy as np
 
-from .base import Problem
+from diffevo.problems.base import Problem
 
 
 class Maxclique(Problem):

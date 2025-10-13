@@ -1,9 +1,9 @@
 from typing import Callable, Optional
 import torch
-from ..schedulers import DDIMScheduler, DDIMSchedulerCosine
-from ..fitness_mappings import Identity
-from ..generators import BayesianGenerator
-from .base import Optimizer
+from diffevo.schedulers import DDIMScheduler, DDIMSchedulerCosine
+from diffevo.fitness_mappings import Identity
+from diffevo.generators import BayesianGenerator
+from diffevo.optimizers.base import Optimizer
 
 class DiffEvo(Optimizer):
     def __init__(self, num_params, popsize, num_step=100, noise=1.0, scaling=1.0,

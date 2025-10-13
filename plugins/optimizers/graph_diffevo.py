@@ -1,8 +1,7 @@
 import math
 import torch
-from ..callbacks import Callback
-from typing import List
-from .base import Optimizer
+from diffevo.callbacks import Callback
+from diffevo.optimizers.base import Optimizer
 
 def get_alpha(t, T):
     return (math.cos(math.pi * t / (2.0 * T))) ** 2
@@ -15,7 +14,7 @@ class GraphDiffEvo(Optimizer):
         T: int = 100,
         sigma_m: float = 0.0,
         power: float = 3.0,
-        callbacks: List[Callback] = None,
+        callbacks = None,
         **kwargs
     ):
         self.popsize = popsize
@@ -45,10 +44,13 @@ class GraphDiffEvo(Optimizer):
 
             for callback in self.callbacks:
                 callback.on_step_end(
-                    generation=self.T - t,
-                    population=x,
-                    fitness_values=fitness,
-                    best_fitness=torch.max(fitness).item(),
+                    orchestrator,
+                    {
+                        'step': self.T - t,
+                        'population': x,
+                        'fitnesses': fitness,
+                        'best_fitness': torch.max(fitness).item(),
+                    }
                 )
 
             Q = torch.pow(fitness.clamp(min=0.0), self.power)

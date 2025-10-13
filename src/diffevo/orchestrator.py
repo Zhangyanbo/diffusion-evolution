@@ -6,8 +6,28 @@ import importlib
 import datetime
 import subprocess
 import yaml
-
+import pkgutil
+import inspect
 from .config import ExperimentConfig
+from .problems.base import Problem
+from .optimizers.base import Optimizer
+from .callbacks import Callback
+
+def _load_plugins(plugin_dir, base_class):
+    """Dynamically loads plugins from a specified directory."""
+    plugins = {}
+    if not os.path.exists(plugin_dir):
+        return plugins
+
+    plugin_package = "plugins." + os.path.basename(plugin_dir)
+
+    for _, name, _ in pkgutil.iter_modules([plugin_dir]):
+        module = importlib.import_module(f"{plugin_package}.{name}")
+        for attribute_name in dir(module):
+            attribute = getattr(module, attribute_name)
+            if inspect.isclass(attribute) and issubclass(attribute, base_class) and attribute is not base_class:
+                plugins[attribute.__name__] = attribute
+    return plugins
 
 class Orchestrator:
     """
@@ -19,32 +39,35 @@ class Orchestrator:
         self.config = config
         self.base_output_dir = output_dir
         self.output_dir = None  # Will be set in run()
+
+        self.problem_registry = _load_plugins("plugins/problems", Problem)
+        self.optimizer_registry = _load_plugins("plugins/optimizers", Optimizer)
+        self.callback_registry = _load_plugins("plugins/callbacks", Callback)
+
         self.problem = self._init_problem()
         self.optimizer = self._init_optimizer()
         self.callbacks = self._init_callbacks()
         self.run_id = 0
 
     def _init_problem(self):
-        """Dynamically imports and instantiates the problem."""
-        problem_module = importlib.import_module("diffevo.problems")
-        problem_class = getattr(problem_module, self.config.problem.name)
+        """Instantiates the problem from the registry."""
+        problem_class = self.problem_registry.get(self.config.problem.name)
+        if not problem_class:
+            raise ValueError(f"Problem '{self.config.problem.name}' not found in registry.")
         return problem_class(**self.config.problem.params)
 
     def _init_optimizer(self):
-        """Dynamically imports and instantiates the optimizer."""
-        optimizer_module = importlib.import_module(self.config.optimizer.module)
-        optimizer_class = getattr(optimizer_module, self.config.optimizer.class_name)
+        """Instantiates the optimizer from the registry."""
+        optimizer_class = self.optimizer_registry.get(self.config.optimizer.class_name)
+        if not optimizer_class:
+            raise ValueError(f"Optimizer '{self.config.optimizer.class_name}' not found in registry.")
 
         params = self.config.optimizer.params.copy()
 
-        # Pass callbacks to the optimizer if it accepts them
-        import inspect
         sig = inspect.signature(optimizer_class.__init__)
         if 'callbacks' in sig.parameters:
             params['callbacks'] = self.callbacks
 
-        # Pass problem domain and dimension to the optimizer from the problem
-        # and popsize from the config.
         return optimizer_class(
             num_params=self.problem.dim,
             popsize=params.pop('popsize', 512),
@@ -54,11 +77,12 @@ class Orchestrator:
         )
 
     def _init_callbacks(self):
-        """Dynamically imports and instantiates the callbacks."""
-        callback_module = importlib.import_module("diffevo.callbacks")
+        """Instantiates the callbacks from the registry."""
         callbacks = []
         for callback_name in self.config.callbacks:
-            callback_class = getattr(callback_module, callback_name)
+            callback_class = self.callback_registry.get(callback_name)
+            if not callback_class:
+                raise ValueError(f"Callback '{callback_name}' not found in registry.")
             callbacks.append(callback_class())
         return callbacks
 

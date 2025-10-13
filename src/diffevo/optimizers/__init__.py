@@ -1,3 +1,3 @@
-from .graph_diffevo import GraphDiffEvo
+from .base import Optimizer
 
-__all__ = ["GraphDiffEvo"]
+__all__ = ["Optimizer"]

@@ -1,4 +1,4 @@
-from .base import Problem
+from diffevo.problems.base import Problem
 import torch
 import gymnasium as gym
 import torch.nn as nn

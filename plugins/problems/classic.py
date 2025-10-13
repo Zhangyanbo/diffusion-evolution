@@ -1,8 +1,8 @@
 from foobench import Objective
 import torch
 
-from .base import Problem
-from .helpers import energy_wrapper, fitness_target, distance_scale, max_distances
+from diffevo.problems.base import Problem
+from diffevo.problems.helpers import energy_wrapper, fitness_target, distance_scale, max_distances
 
 
 class Rosenbrock(Problem):

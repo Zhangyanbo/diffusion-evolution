@@ -1,8 +1,8 @@
 import torch
-from .base import Optimizer
-from ..schedulers import DDIMSchedulerCosine
-from ..fitness_mappings import Identity
-from ..generators import BayesianGenerator
+from diffevo.optimizers.base import Optimizer
+from diffevo.schedulers import DDIMSchedulerCosine
+from diffevo.fitness_mappings import Identity
+from diffevo.generators import BayesianGenerator
 
 class GraphBasedDiffEvo(Optimizer):
     """
