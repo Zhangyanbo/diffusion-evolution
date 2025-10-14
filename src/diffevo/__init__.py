@@ -2,6 +2,9 @@
 
 from .config import ExperimentConfig
 from .orchestrator import Orchestrator
+from .generators import BayesianGenerator, LatentBayesianGenerator
+from .utils import RandomProjection
+from .schedulers import DDIMSchedulerCosine
 
 def run(config: ExperimentConfig, output_dir: str = "results"):
     """

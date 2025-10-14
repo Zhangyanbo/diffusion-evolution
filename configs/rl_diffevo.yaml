@@ -1,0 +1,17 @@
+base: smoketest.yaml
+
+problem:
+  name: RL
+  env_name: "CartPole-v1"
+  dim_hidden: 8
+  n_hidden_layers: 1
+
+optimizer:
+  name: RLEvo
+  num_step: 10
+  population_size: 256
+  T: 10
+  scaling: 100
+  latent_dim: null
+  noise: 1
+  weight_decay: 0
