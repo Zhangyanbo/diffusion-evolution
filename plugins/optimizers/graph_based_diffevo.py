@@ -1,42 +1,17 @@
 import torch
-from diffevo.optimizers.base import Optimizer
-from diffevo.schedulers import DDIMSchedulerCosine
-from diffevo.fitness_mappings import Identity
-from diffevo.generators import BayesianGenerator
+from .base_diffevo import BaseDiffEvo
 
-class GraphBasedDiffEvo(Optimizer):
+class GraphBasedDiffEvo(BaseDiffEvo):
     """
     An optimizer where the diffusion process is modeled as a sparse graph.
     Each candidate solution is a node, and updates only happen between neighbors.
     This implementation uses a k-Nearest Neighbors graph to structure the population.
     """
-    def __init__(self, problem, popsize, k=5, noise=1.0, scaling=1.0,
-                 fitness_mapping=None, scheduler=None, generator_class=BayesianGenerator,
-                 generator_config={}, **kwargs):
-
-        self.num_params = problem.dim
-        self.popsize = popsize
+    def __init__(self, problem, popsize, k=5, **kwargs):
+        super().__init__(problem, popsize, **kwargs)
         self.k = k
-        self.noise = noise
-        self.scaling = scaling
-        self.generator_class = generator_class
-        self.generator_config = generator_config
-        self.lower_bound = problem.lower_bound
-        self.upper_bound = problem.upper_bound
-
-        self.fitness_mapping = fitness_mapping or Identity()
-
-        num_step = kwargs.get('num_step', 100)
-        self.scheduler = scheduler or DDIMSchedulerCosine(num_step=num_step)
-        self.alphas = [alpha for _, alpha in self.scheduler]
-
-        # Initialize population
-        self.population = torch.rand(self.popsize, self.num_params) * (self.upper_bound - self.lower_bound) + self.lower_bound
-
         # Build the k-NN graph
         self._build_graph()
-
-        self.step_idx = 0
 
     def _build_graph(self):
         """Builds a k-NN graph based on Euclidean distance between individuals."""
@@ -45,10 +20,6 @@ class GraphBasedDiffEvo(Optimizer):
         _, indices = torch.topk(distances, self.k + 1, largest=False, sorted=True)
         # The first column is the node itself, the rest are its neighbors
         self.adj = indices[:, 1:]
-
-    def ask(self):
-        """Returns the current population of candidate solutions."""
-        return self.population * self.scaling
 
     def tell(self, fitnesses):
         """Updates the population based on a sparse diffusion process on the graph."""
