@@ -10,19 +10,19 @@ class GraphBasedDiffEvo(Optimizer):
     Each candidate solution is a node, and updates only happen between neighbors.
     This implementation uses a k-Nearest Neighbors graph to structure the population.
     """
-    def __init__(self, num_params, popsize, k=5, noise=1.0, scaling=1.0,
+    def __init__(self, problem, popsize, k=5, noise=1.0, scaling=1.0,
                  fitness_mapping=None, scheduler=None, generator_class=BayesianGenerator,
-                 generator_config={}, lower_bound=-1.0, upper_bound=1.0, **kwargs):
+                 generator_config={}, **kwargs):
 
-        self.num_params = num_params
+        self.num_params = problem.dim
         self.popsize = popsize
         self.k = k
         self.noise = noise
         self.scaling = scaling
         self.generator_class = generator_class
         self.generator_config = generator_config
-        self.lower_bound = lower_bound
-        self.upper_bound = upper_bound
+        self.lower_bound = problem.lower_bound
+        self.upper_bound = problem.upper_bound
 
         self.fitness_mapping = fitness_mapping or Identity()
 

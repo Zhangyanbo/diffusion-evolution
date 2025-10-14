@@ -6,19 +6,19 @@ from diffevo.generators import BayesianGenerator
 from diffevo.optimizers.base import Optimizer
 
 class DiffEvo(Optimizer):
-    def __init__(self, num_params, popsize, num_step=100, noise=1.0, scaling=1.0,
+    def __init__(self, problem, popsize, num_step=100, noise=1.0, scaling=1.0,
                  fitness_mapping=None, scheduler=None, generator_class=BayesianGenerator,
-                 generator_config={}, lower_bound=-1.0, upper_bound=1.0):
+                 generator_config={}):
 
-        self.num_params = num_params
+        self.num_params = problem.dim
         self.popsize = popsize
         self.num_step = num_step
         self.scaling = scaling
         self.noise = noise
         self.generator_class = generator_class
         self.generator_config = generator_config
-        self.lower_bound = lower_bound
-        self.upper_bound = upper_bound
+        self.lower_bound = problem.lower_bound
+        self.upper_bound = problem.upper_bound
 
         self.fitness_mapping = fitness_mapping or Identity()
 

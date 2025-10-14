@@ -69,10 +69,8 @@ class Orchestrator:
             params['callbacks'] = self.callbacks
 
         return optimizer_class(
-            num_params=self.problem.dim,
+            problem=self.problem,
             popsize=params.pop('popsize', 512),
-            lower_bound=self.problem.lower_bound,
-            upper_bound=self.problem.upper_bound,
             **params
         )
 
