@@ -1,0 +1,8 @@
+# Base configuration for all experiments
+seed: 42
+num_runs: 1
+
+callbacks:
+  - CSVLogger
+  - ConsoleLogger
+  - PlottingCallback

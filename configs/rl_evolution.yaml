@@ -1,0 +1,17 @@
+# Configuration for the RL evolution experiment
+
+problem:
+  name: RL
+  params:
+    env_name: "CartPole-v1"
+
+optimizer:
+  name: DiffEvo
+  params:
+    pop_size: 64
+    max_iters: 100
+
+callbacks:
+  - name: CSVLogger
+
+n_runs: 1

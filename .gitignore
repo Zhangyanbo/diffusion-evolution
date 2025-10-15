@@ -14,6 +14,16 @@ __pycache__/
 *.pdf
 *.pt
 *.mp4
+results/
+
+# Data files
+*.csv
+*.jsonl
+*.json
+*.dat
+*.pkl
+*.hdf5
+*.h5
 *.json
 
 # Sketch

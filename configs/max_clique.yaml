@@ -1,0 +1,17 @@
+base: base.yaml
+
+name: max_clique_experiment
+
+problem:
+  name: Maxclique
+  params:
+    dim: 25
+    num_nodes: 5
+
+optimizer:
+  name: GraphDiffEvo
+  params:
+    pop_size: 512
+    num_steps: 100
+    sigma_m: 0.0
+    power: 3.0

@@ -1,102 +1,149 @@
 # Diffusion Evolution
 
-This repo is for our ICLR 2025 paper [Diffusion models are evolutionary algorithms](https://openreview.net/forum?id=xVefsBbG2O), which anayatically proves that diffusion models are a type of evolutionary algorithm. This equivalence allows us to leverage advancements in diffusion models for evolutionary algorithm tasks, including accelerated sampling and latent space diffusion.
+This repository contains the official implementation of the ICLR 2025 paper, "[Diffusion Models are Evolutionary Algorithms](https://openreview.net/forum?id=xVefsBbG2O)". This work analytically proves that diffusion models can be interpreted as a form of evolutionary algorithm. This equivalence allows us to leverage advancements in diffusion models for evolutionary tasks, including accelerated sampling and latent space exploration.
 
-![](./experiments/2d_models/two_peaks/images/framwork.jpg)
+The core idea of the Diffusion Evolution framework is to treat the reverse diffusion process as an evolutionary algorithm. A population of samples estimates the noise that was added to them (or their noise-free states) based on savory of their neighbors. The population then "evolves" by taking a denoising step.
 
-The Diffusion Evolution framework treats inversed diffusion as evolutionary algorithm, where the population estimates its added noise (or their noise-free states) based on its neighbors' fitness then evolves via denoising. The following figure shows the process on optimizing a two-peak density function. The Diffusion Evolution initially has large neighbor range (shown as blue disk), calculating $x_0$ based on the fitness of its neighbors then move toward estimated $x_0$.
+## Project Structure
 
-![](./experiments/2d_models/figures/process.png)
+This project is organized with a focus on academic rigor, clarity, and reproducibility. The core library is located in `src/diffevo`, with a modular structure that separates concerns. The project now uses a plugin-based architecture for problems, optimizers, and callbacks.
 
+- `src/diffevo`: The core library, containing the `Orchestrator` and base classes for problems, optimizers, and callbacks.
+- `plugins/`: Home for problems, optimizers, and callbacks.
+  - `plugins/problems/`: Problem definitions.
+  - `plugins/optimizers/`: Optimizer implementations.
+  - `plugins/callbacks/`: Callback implementations.
+- `configs/`: YAML configuration files for experiments.
+- `tests/`: Unit tests for the core library.
 
-## Install
+## Installation
 
-You can install the package via pip:
+Getting started is as simple as cloning the repository and running the initialization script. This will handle the creation of a virtual environment and the installation of all necessary dependencies.
 
 ```bash
-pip install diffevo
+# Clone the repository
+git clone https://github.com/Zhangyanbo/diffusion-evolution
+cd diffusion-evolution
+
+# Run the initialization script
+python init.py
 ```
 
-or manually install:
+The `init.py` script will create a local Python environment in a `.venv` directory and install all dependencies. If you run it again, it will prompt you to reset the environment.
+
+## Quick Start
+
+To see the script in action, you can run a quick "smoketest" to verify that everything is working correctly.
+
 ```bash
-clone https://github.com/Zhangyanbo/diffusion-evolution
-cd diffevo/
-pip install .
+# Make sure to activate the virtual environment first
+source .venv/bin/activate
+
+# Run the smoketest
+python run.py configs/smoketest.yaml --smoketest
 ```
 
-Some benchmark codes requires dependencies, can be installed via:
+This will run a minimal configuration and save the results to a timestamped directory in `results/`.
+
+## Running Experiments
+
+All experiments are run through `run.py`, which takes a YAML configuration file as an argument.
+
 ```bash
-pip install cma gym pygame tqdm matplotlib numpy==1.26.4 
+python run.py <path_to_config>.yaml
 ```
 
-Also Pytorch version 2.5 or above is required
+We provide several example configurations in the `configs/` directory.
+
+## Generating a Report
+
+To run a sequence of experiments and generate a report, you can use the `report.py` script.
+
 ```bash
-pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+python report.py
 ```
 
+This will run a predefined sequence of experiments (currently, just the smoketest) and will eventually generate a report of the results.
 
-The benchmark fitness functions can be found here: https://github.com/bhartl/foobench 
+## Graph-Based Optimizers
 
-## Typical Usage
+This framework includes two distinct approaches to using graphs in Diffusion Evolution:
 
-In most cases, tuning hyperparameters or adding custom operations is necessary to achieve higher performance. We recommend using the following form for the best balance between conciseness and versatility.
+1.  **`GraphDiffEvo`**: For problems *defined on* a graph.
+2.  **`GraphBasedDiffEvo`**: An optimizer where the population *is* a graph.
+
+### 1. `GraphDiffEvo`: Solving Problems on Graphs
+
+This is a specialized optimizer for graph-based optimization problems. The goal is to find a graph structure that maximizes a certain objective function.
+
+#### Running `GraphDiffEvo` Experiments
+
+We provide two example graph-based experiments:
+
+-   **Graph Flow**: This experiment attempts to evolve a graph that maximizes the "flow" of capacity from a source node to a sink node. To run it:
+    ```bash
+    python run.py configs/graph_flow.yaml
+    ```
+
+-   **Max Clique**: This experiment attempts to find the largest clique (a fully connected subgraph) in a graph. To run it:
+    ```bash
+    python run.py configs/max_clique.yaml
+    ```
+
+### 2. `GraphBasedDiffEvo`: Structuring the Population as a Graph
+
+This optimizer introduces a novel approach where the population of candidate solutions is itself structured as a sparse graph. The evolutionary updates (diffusion) only occur between connected nodes (neighbors), rather than across the entire population. This can improve efficiency and exploration for large populations.
+
+#### Running `GraphBasedDiffEvo` Experiments
+
+To run an experiment with this optimizer, you can use the example configuration:
+```bash
+python run.py configs/graph_based_evolution.yaml
+```
+
+This will run the Rosenbrock benchmark problem, but the `GraphBasedDiffEvo` optimizer will use a k-Nearest Neighbors graph to structure its internal population.
+
+This repository includes a specialized framework for graph-based optimization problems using Diffusion Evolution. This framework is designed to be extensible, allowing researchers to easily define new graph problems and apply the `GraphDiffEvo` optimizer to them.
+
+### Running Graph Evolution Experiments
+
+We provide two example graph-based experiments:
+
+1.  **Graph Flow**: This experiment attempts to evolve a graph that maximizes the "flow" of capacity from a source node to a sink node. To run it:
+    ```bash
+    python run.py configs/graph_flow.yaml
+    ```
+
+2.  **Max Clique**: This experiment attempts to find the largest clique (a fully connected subgraph) in a graph. To run it:
+    ```bash
+    python run.py configs/max_clique.yaml
+    ```
+
+### Creating a New Plugin
+
+To create a new plugin, you need to:
+
+1.  **Create a New Python File**: Create a new Python file in the appropriate plugin directory (`plugins/problems`, `plugins/optimizers`, or `plugins/callbacks`).
+2.  **Create a New Class**: In the new file, create a new class that inherits from the appropriate base class (`Problem`, `Optimizer`, or `Callback`).
+3.  **Implement the Required Methods**: Implement the required methods for the base class. For example, a `Problem` plugin needs to implement `evaluate`.
+4.  **Update Your Configuration File**: In your YAML configuration file, update the `problem.name`, `optimizer.class_name`, or `callbacks` list to match the name of your new class.
+
+Here is a simple template for a new problem plugin:
 
 ```python
-from diffevo import DDIMScheduler, BayesianGenerator
-from diffevo.examples import two_peak_density
-
-scheduler = DDIMScheduler(num_step=100)
-
-x = torch.randn(512, 2)
-
-for t, alpha in scheduler:
-    fitness = two_peak_density(x, std=0.25)
-    generator = BayesianGenerator(x, fitness, alpha)
-    x = generator(noise=0)
-```
-
-The generator requires fitness values to be non-negative. If your objective
-returns negative values, please apply a mapping (see `diffevo.fitnessmapping`)
-to convert them before calling the generator.
-
-The following are two evolution trajectories of different fitness functions.
-
-## Advanced Usage
-
-We also offer multiple choices for each component to accommodate more advanced use cases:
-
-* In addition to the `DDIMScheduler`, we provide the `DDIMSchedulerCosine`, which features a different $\alpha$ scheduler.
-* We offer multiple fitness mapping functions that map the original fitness to a different value. These can be found in `diffevo.fitnessmapping`.
-* Currently, we have only one version of the generator.
-
-Below is an example of how to change the diffusion process and conduct advanced experiments:
-
-```python
+# In plugins/problems/my_problem.py
+from diffevo.problems.base import Problem
 import torch
-from diffevo import DDIMScheduler, BayesianGenerator, DDIMSchedulerCosine
-from diffevo.examples import two_peak_density
-from diffevo.fitnessmapping import Power, Energy, Identity
 
-scheduler = DDIMSchedulerCosine(num_step=100) # use a different scheduler
+class MyProblem(Problem):
+    def __init__(self, dim):
+        super().__init__(dim=dim)
 
-x = torch.randn(512, 2)
-
-trace = [] # store the trace of the population
-
-mapping_fn = Power(3) # setup the power mapping function
-
-for t, alpha in scheduler:
-    fitness = two_peak_density(x, std=0.25)
-    # apply the power mapping function
-    generator = BayesianGenerator(x, mapping_fn(fitness), alpha)
-    x = generator(noise=0.1)
-    trace.append(x)
-
-trace = torch.stack(trace)
+    def evaluate(self, x):
+        return torch.sum(x ** 2, dim=-1)
 ```
 
-
-### Cite our work
+## Citing Our Work
 
 ```
 @inproceedings{
@@ -111,4 +158,4 @@ url={https://openreview.net/forum?id=xVefsBbG2O}
 
 ## License
 
-Our software is relased under modified Apache 2.0 License. We allow non-commercial usage for research, study, learning, etc., while limiting the commercial usage.
+This software is released under the Apache 2.0 License. See the [LICENSE](LICENSE) file for more details.

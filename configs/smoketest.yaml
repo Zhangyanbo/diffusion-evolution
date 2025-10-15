@@ -1,0 +1,15 @@
+base: base.yaml
+
+name: smoketest
+
+optimizer:
+  module: diffevo.optimizers.diffevo
+  class_name: DiffEvo
+  params:
+    num_step: 1
+    popsize: 10
+
+problem:
+  name: Rosenbrock
+  params:
+    dim: 2
